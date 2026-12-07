@@ -19,6 +19,7 @@ import {
 } from '../api/lookups'
 import { imageUrl } from '../api/recipes'
 import type { Cookbook, Lookup } from '../api/types'
+import { Combobox } from '../components/Combobox'
 import { ErrorState, Loading } from '../components/Feedback'
 import { ImageField } from '../components/ImageField'
 import { LookupPicker } from '../components/LookupPicker'
@@ -116,9 +117,9 @@ function LookupRow({ item, others, hooks, deleteNote }: LookupRowProps) {
 /** Merges a duplicate into another row: its recipes (and cookbooks, for an author) move over, and it goes. */
 function MergeForm({ item, others, hooks }: { item: Lookup; others: Lookup[]; hooks: Hooks }) {
   const merge = hooks.useMerge()
-  const [intoId, setIntoId] = useState('')
+  const [intoId, setIntoId] = useState<number | null>(null)
   const selectId = useId()
-  const into = others.find((other) => String(other.id) === intoId)
+  const into = others.find((other) => other.id === intoId)
 
   return (
     <form
@@ -135,14 +136,7 @@ function MergeForm({ item, others, hooks }: { item: Lookup; others: Lookup[]; ho
       <div className="row">
         <div className="field">
           <label htmlFor={selectId}>Merge into</label>
-          <select id={selectId} value={intoId} onChange={(event) => setIntoId(event.target.value)}>
-            <option value="">Choose…</option>
-            {others.map((other) => (
-              <option key={other.id} value={other.id}>
-                {other.name}
-              </option>
-            ))}
-          </select>
+          <Combobox id={selectId} options={others} value={intoId} onChange={setIntoId} placeholder="Choose…" />
         </div>
         <button type="submit" disabled={!into || merge.isPending} style={{ alignSelf: 'flex-end' }}>
           {merge.isPending ? 'Merging…' : 'Merge'}
@@ -254,13 +248,12 @@ function CookbookForm({ cookbook, close }: { cookbook: Cookbook; close: () => vo
       >
         <div className="field">
           <label htmlFor={selectId}>Author</label>
-          <select id={selectId} value={authorId} onChange={(e) => setAuthorId(Number(e.target.value))}>
-            {(authorList ?? [cookbook.author]).map((author) => (
-              <option key={author.id} value={author.id}>
-                {author.name}
-              </option>
-            ))}
-          </select>
+          <Combobox
+            id={selectId}
+            options={authorList ?? [cookbook.author]}
+            value={authorId}
+            onChange={(id) => id !== null && setAuthorId(id)}
+          />
         </div>
       </NameForm>
       {/* Saves as soon as it's picked, like a recipe's photo; the name and author still need Save. */}

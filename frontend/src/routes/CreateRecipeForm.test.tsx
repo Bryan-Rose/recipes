@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { Link, Route, Routes } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import { choose } from '../test/combobox'
 import { renderWithProviders } from '../test/render'
 import { server } from '../test/server'
 import { CreateRecipeForm } from './CreateRecipeForm'
@@ -124,9 +125,9 @@ it('drops the page when the cookbook is cleared', async () => {
   renderWithProviders(<CreateRecipeForm />)
 
   await user.type(screen.getByLabelText('Name'), 'Soup')
-  await user.selectOptions(screen.getByLabelText('Cookbook'), await screen.findByRole('option', { name: /Joy/ }))
+  await choose(user, screen.getByLabelText('Cookbook'), 'Joy', /Joy/)
   await user.type(screen.getByLabelText('Page'), '42')
-  await user.selectOptions(screen.getByLabelText('Cookbook'), 'No cookbook')
+  await choose(user, screen.getByLabelText('Cookbook'), '', 'No cookbook')
   expect(screen.getByLabelText('Page')).toHaveValue(null)
   await user.click(screen.getByRole('button', { name: 'Save recipe' }))
 
@@ -150,9 +151,7 @@ it('shows a newly added ingredient as picked even when the list fails to refresh
   renderWithProviders(<CreateRecipeForm />)
 
   await user.click(screen.getByRole('button', { name: '+ Add ingredient' }))
-  await user.click(await screen.findByRole('button', { name: '+ New ingredient' }))
-  await user.type(screen.getByLabelText('New ingredient name'), 'sugar')
-  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await choose(user, await screen.findByLabelText('Ingredient'), 'sugar', 'Add “sugar”')
 
   await waitFor(() => expect(screen.getByLabelText('Ingredient', { exact: true })).toHaveDisplayValue('sugar'))
 })
@@ -169,12 +168,14 @@ it('keeps the ingredient picker loading, not one-row, when its list never loaded
   renderWithProviders(<CreateRecipeForm />)
 
   await user.click(screen.getByRole('button', { name: '+ Add ingredient' }))
-  await user.click(await screen.findByRole('button', { name: '+ New ingredient' }))
-  await user.type(screen.getByLabelText('New ingredient name'), 'sugar')
-  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await user.type(await screen.findByLabelText('Ingredient'), 'sugar')
+  await user.click(screen.getByRole('option', { name: 'Add “sugar”' }))
 
-  await waitFor(() => expect(screen.queryByLabelText('New ingredient name')).not.toBeInTheDocument())
-  expect(screen.getByLabelText('Ingredient', { exact: true })).toBeDisabled()
+  await waitFor(() => expect(screen.queryByText('Adding “sugar”…')).not.toBeInTheDocument())
+  const picker = screen.getByLabelText('Ingredient', { exact: true })
+  expect(picker).toHaveValue('')
+  expect(picker).toHaveAttribute('placeholder', 'Loading…')
+  await user.click(picker)
   expect(screen.queryByRole('option', { name: 'sugar' })).not.toBeInTheDocument()
 })
 
@@ -199,12 +200,10 @@ it('adds existing and new tags, removes one, and saves the rest', async () => {
 
   await user.type(screen.getByLabelText('Name'), 'Soup')
   const picker = screen.getByLabelText('Tag')
-  await user.selectOptions(picker, await screen.findByRole('option', { name: 'Quick' }))
-  await user.selectOptions(picker, 'Dinner')
-  await user.selectOptions(picker, 'Dinner') // picking one twice keeps one
-  await user.click(screen.getByRole('button', { name: '+ New tag' }))
-  await user.type(screen.getByLabelText('New tag name'), 'Vegan')
-  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await choose(user, picker, 'Quick')
+  await choose(user, picker, 'Dinner')
+  await choose(user, picker, 'Dinner') // picking one twice keeps one
+  await choose(user, screen.getByLabelText('Tag'), 'Vegan', 'Add “Vegan”')
   const chosen = screen.getByRole('list', { name: 'Tags' })
   await waitFor(() => expect(within(chosen).getAllByRole('listitem').map((t) => t.firstChild?.textContent)).toEqual(['Dinner', 'Quick', 'Vegan']))
   expect(picker).toHaveValue('')
@@ -231,9 +230,7 @@ it('keeps a name typed while a new tag is being saved', async () => {
   const user = userEvent.setup()
   renderWithProviders(<CreateRecipeForm />)
 
-  await user.click(await screen.findByRole('button', { name: '+ New tag' }))
-  await user.type(screen.getByLabelText('New tag name'), 'Vegan')
-  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await choose(user, await screen.findByLabelText('Tag'), 'Vegan', 'Add “Vegan”')
   await user.type(screen.getByLabelText('Name'), 'Lasagne')
   release()
 
@@ -261,9 +258,7 @@ it('keeps an amount typed while a new ingredient is being saved', async () => {
   renderWithProviders(<CreateRecipeForm />)
 
   await user.click(screen.getByRole('button', { name: '+ Add ingredient' }))
-  await user.click(await screen.findByRole('button', { name: '+ New ingredient' }))
-  await user.type(screen.getByLabelText('New ingredient name'), 'sugar')
-  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await choose(user, await screen.findByLabelText('Ingredient'), 'sugar', 'Add “sugar”')
   await user.type(screen.getByLabelText('Amount'), '2')
   release()
 
@@ -287,7 +282,7 @@ it('blocks a duplicate name only within the same cookbook', async () => {
   await waitFor(() => expect(save).toBeEnabled())
   expect(screen.queryByText(/already exists/)).not.toBeInTheDocument()
 
-  await user.selectOptions(screen.getByLabelText('Cookbook'), await screen.findByRole('option', { name: /Joy/ }))
+  await choose(user, screen.getByLabelText('Cookbook'), 'Joy', /Joy/)
   expect(screen.getByRole('link', { name: 'A recipe called “Soup”' })).toHaveAttribute('href', '/recipes/7')
   expect(screen.getByText(/already exists in Joy/)).toBeInTheDocument()
   expect(save).toBeDisabled()

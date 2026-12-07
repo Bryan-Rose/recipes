@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 
-import { COOK, apiAs, signIn, test, unique } from './helpers'
+import { COOK, choose, apiAs, signIn, test, unique } from './helpers'
 
 test('a cook renames an author, deletes the cookbook in use, then the author', async ({ page, baseURL }) => {
   const suffix = unique()
@@ -69,10 +69,8 @@ test('a cook adds a cookbook with a new author, then files a recipe in it', asyn
   await signIn(page, COOK)
   const form = page.getByRole('form', { name: 'Add a cookbook' })
   await form.getByLabel('Name', { exact: true }).fill(bookName)
-  await form.getByRole('button', { name: '+ New author' }).click()
-  await form.getByLabel('New author name').fill(authorName)
-  await form.getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(form.getByLabel('Author', { exact: true })).toHaveValue(/\d+/)
+  await choose(form.getByLabel('Author', { exact: true }), authorName, `Add “${authorName}”`)
+  await expect(form.getByLabel('Author', { exact: true })).toHaveValue(authorName)
   await form.getByRole('button', { name: 'Add cookbook' }).click()
   await expect(page.getByRole('listitem', { name: bookName, exact: true }).getByText(`${authorName} · 0 recipes`)).toBeVisible()
 
@@ -85,7 +83,7 @@ test('a cook adds a cookbook with a new author, then files a recipe in it', asyn
   const recipeName = `E2E Filed ${suffix}`
   await page.goto('/recipes/new')
   await page.getByLabel('Name').fill(recipeName)
-  await page.getByLabel('Cookbook').selectOption({ label: `${bookName} — ${authorName}` })
+  await choose(page.getByLabel('Cookbook'), `${bookName} — ${authorName}`)
   await page.getByRole('button', { name: 'Save recipe' }).click()
   await expect(page.getByRole('heading', { name: recipeName })).toBeVisible()
   await expect(page.getByRole('link', { name: bookName })).toBeVisible()
@@ -131,7 +129,7 @@ test('merging a duplicate ingredient leaves one line on its recipes and the shop
   await page.goto('/lookups/ingredients')
   const row = page.getByRole('listitem', { name: `onions-${id}` })
   await row.getByRole('button', { name: 'Edit' }).click()
-  await row.getByLabel('Merge into').selectOption({ label: `onion-${id}` })
+  await choose(row.getByLabel('Merge into'), `onion-${id}`)
   page.once('dialog', (dialog) => void dialog.accept())
   await row.getByRole('button', { name: 'Merge' }).click()
   await expect(row).toHaveCount(0)

@@ -5,6 +5,7 @@ import { beforeEach, expect, it } from 'vitest'
 
 import App from '../App'
 import type { PlannedMeal, RecipeSummary } from '../api/types'
+import { choose } from '../test/combobox'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 
@@ -72,7 +73,7 @@ it('shows the week from Monday with its meals by day', async () => {
 it('plans, rescales and removes meals', async () => {
   const user = userEvent.setup()
   const { writes } = show()
-  await user.selectOptions(await screen.findByLabelText('Recipe'), 'Toast')
+  await choose(user, await screen.findByLabelText('Recipe'), 'Toast')
   await user.selectOptions(screen.getByLabelText('Day'), label('2026-11-27'))
   await user.click(screen.getByRole('button', { name: 'Plan it' }))
 

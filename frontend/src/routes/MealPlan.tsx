@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { describeError } from '../api/errors'
 import { useAddMeal, useMealPlan, usePutMeal, useRemoveMeal, useShopMeals } from '../api/mealPlan'
 import { useRecipes } from '../api/recipes'
+import { Combobox } from '../components/Combobox'
 import { addDays, isoDay, monday } from '../components/days'
 import { ErrorState, Loading } from '../components/Feedback'
 
@@ -29,6 +30,7 @@ export function MealPlan() {
   const removeMeal = useRemoveMeal()
   const shop = useShopMeals()
   const [recipeId, setRecipeId] = useState('')
+  const recipeInputId = useId()
   const [chosenDay, setDay] = useState(first)
   // A day chosen in another week (before Back, say) falls back to this week's Monday.
   const day = days.some((date) => isoDay(date) === chosenDay) ? chosenDay : first
@@ -83,17 +85,16 @@ export function MealPlan() {
           addMeal.mutate({ recipe_id: Number(recipeId), day, servings: null })
         }}
       >
-        <label className="row">
-          Recipe
-          <select value={recipeId} onChange={(event) => setRecipeId(event.target.value)} required>
-            <option value="">Choose a recipe</option>
-            {sortedRecipes.map((recipe) => (
-              <option key={recipe.id} value={recipe.id}>
-                {recipe.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="row">
+          <label htmlFor={recipeInputId}>Recipe</label>
+          <Combobox
+            id={recipeInputId}
+            options={sortedRecipes}
+            value={recipeId ? Number(recipeId) : null}
+            onChange={(id) => setRecipeId(id === null ? '' : String(id))}
+            placeholder="Choose a recipe"
+          />
+        </div>
         <label className="row">
           Day
           <select value={day} onChange={(event) => setDay(event.target.value)}>
@@ -104,7 +105,7 @@ export function MealPlan() {
             ))}
           </select>
         </label>
-        <button type="submit" disabled={addMeal.isPending}>
+        <button type="submit" disabled={addMeal.isPending || !recipeId}>
           Plan it
         </button>
       </form>

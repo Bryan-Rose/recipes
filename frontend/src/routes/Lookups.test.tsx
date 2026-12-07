@@ -5,6 +5,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import App from '../App'
 import type { Cookbook, Recipe, RecipeSummary } from '../api/types'
+import { choose } from '../test/combobox'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 
@@ -83,11 +84,9 @@ describe('lookups', () => {
     const row = within(await screen.findByRole('listitem', { name: 'onions' }))
     await user.click(row.getByRole('button', { name: 'Edit' }))
     expect(row.getByRole('button', { name: 'Merge' })).toBeDisabled()
-    expect(within(row.getByLabelText('Merge into')).getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'Choose…',
-      'onion',
-    ])
-    await user.selectOptions(row.getByLabelText('Merge into'), 'onion')
+    await user.click(row.getByLabelText('Merge into'))
+    expect(row.getAllByRole('option').map((option) => option.textContent)).toEqual(['onion'])
+    await choose(user, row.getByLabelText('Merge into'), 'onion')
     await user.click(row.getByRole('button', { name: 'Merge' }))
 
     expect(asked).toHaveBeenCalledWith(expect.stringContaining('Merge “onions” into “onion”?'))
@@ -103,7 +102,7 @@ describe('lookups', () => {
 
     const row = within(await screen.findByRole('listitem', { name: 'onions' }))
     await user.click(row.getByRole('button', { name: 'Edit' }))
-    await user.selectOptions(row.getByLabelText('Merge into'), 'onion')
+    await choose(user, row.getByLabelText('Merge into'), 'onion')
     // No merge handler: a request would fail the test as unmocked.
     await user.click(row.getByRole('button', { name: 'Merge' }))
     expect(screen.getByRole('listitem', { name: 'onions' })).toBeInTheDocument()
@@ -120,7 +119,7 @@ describe('lookups', () => {
 
     const row = within(await screen.findByRole('listitem', { name: 'Jacques Pépin' }))
     await user.click(row.getByRole('button', { name: 'Edit' }))
-    await user.selectOptions(row.getByLabelText('Merge into'), 'Julia Child')
+    await choose(user, row.getByLabelText('Merge into'), 'Julia Child')
     await user.click(row.getByRole('button', { name: 'Merge' }))
 
     expect(await row.findByText('Both have a cookbook with the same name. Rename one of them first.')).toBeInTheDocument()
@@ -138,7 +137,7 @@ describe('lookups', () => {
 
     const row = within(await screen.findByRole('listitem', { name: 'onions' }))
     await user.click(row.getByRole('button', { name: 'Edit' }))
-    await user.selectOptions(row.getByLabelText('Merge into'), 'onion')
+    await choose(user, row.getByLabelText('Merge into'), 'onion')
     await user.click(row.getByRole('button', { name: 'Merge' }))
 
     expect(await row.findByText(detail)).toBeInTheDocument()
@@ -252,7 +251,7 @@ describe('lookups', () => {
     const row = within(await screen.findByRole('listitem', { name: 'Mastering' }))
     await user.click(row.getByRole('button', { name: 'Edit' }))
     await user.type(row.getByLabelText('Name'), ' Vol. 1')
-    await user.selectOptions(row.getByLabelText('Author'), await row.findByRole('option', { name: jacques.name }))
+    await choose(user, row.getByLabelText('Author'), jacques.name)
     await user.click(row.getByRole('button', { name: 'Save' }))
 
     await expect.poll(() => patched).toEqual({ name: 'Mastering Vol. 1', author_id: jacques.id })
@@ -356,7 +355,7 @@ describe('lookups', () => {
     const form = within(await screen.findByRole('form', { name: 'Add a cookbook' }))
     await user.type(form.getByLabelText('Name'), ' Mastering ')
     expect(form.getByRole('button', { name: 'Add cookbook' })).toBeDisabled() // no author yet
-    await user.selectOptions(form.getByLabelText('Author'), await form.findByRole('option', { name: julia.name }))
+    await choose(user, form.getByLabelText('Author'), julia.name)
     await user.click(form.getByRole('button', { name: 'Add cookbook' }))
 
     await expect.poll(() => posted).toEqual({ name: 'Mastering', author_id: julia.id })
@@ -385,9 +384,8 @@ describe('lookups', () => {
 
     const form = within(await screen.findByRole('form', { name: 'Add a cookbook' }))
     await user.type(form.getByLabelText('Name'), 'Indian Cookery')
-    await user.click(await form.findByRole('button', { name: '+ New author' }))
-    await user.type(form.getByLabelText('New author name'), `${newAuthor.name}{Enter}`)
-    await waitFor(() => expect(form.getByLabelText('Author')).toHaveValue(String(newAuthor.id)))
+    await user.type(form.getByLabelText('Author'), `${newAuthor.name}{Enter}`)
+    await waitFor(() => expect(form.getByLabelText('Author')).toHaveValue(newAuthor.name))
     await user.click(form.getByRole('button', { name: 'Add cookbook' }))
 
     await expect.poll(() => posted).toEqual({ name: 'Indian Cookery', author_id: newAuthor.id })
@@ -404,7 +402,7 @@ describe('lookups', () => {
 
     const form = within(await screen.findByRole('form', { name: 'Add a cookbook' }))
     await user.type(form.getByLabelText('Name'), 'Mastering')
-    await user.selectOptions(form.getByLabelText('Author'), await form.findByRole('option', { name: julia.name }))
+    await choose(user, form.getByLabelText('Author'), julia.name)
     await user.click(form.getByRole('button', { name: 'Add cookbook' }))
 
     expect(await form.findByText('That author already has a cookbook with this name.')).toBeInTheDocument()
@@ -422,7 +420,7 @@ describe('lookups', () => {
 
     const form = within(await screen.findByRole('form', { name: 'Add a cookbook' }))
     await user.type(form.getByLabelText('Name'), 'Mastering')
-    await user.selectOptions(form.getByLabelText('Author'), await form.findByRole('option', { name: julia.name }))
+    await choose(user, form.getByLabelText('Author'), julia.name)
     await user.click(form.getByRole('button', { name: 'Add cookbook' }))
 
     expect(await form.findByText(detail)).toBeInTheDocument()

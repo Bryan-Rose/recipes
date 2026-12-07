@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuthConfig } from '../api/auth'
 import { imageUrl, useRecipes } from '../api/recipes'
 import type { RecipeSummary } from '../api/types'
+import { Combobox } from '../components/Combobox'
 import { ErrorState, Loading } from '../components/Feedback'
 import { formatMinutes } from '../components/minutes'
 
@@ -84,22 +85,20 @@ export function RecipeList() {
             value={search}
             onChange={(event) => setParam('q', event.target.value)}
           />
-          <select aria-label="Cookbook" value={cookbookId} onChange={(event) => setParam('cookbook', event.target.value)}>
-            <option value="">All cookbooks</option>
-            {cookbooks.map((cookbook) => (
-              <option key={cookbook.id} value={cookbook.id}>
-                {cookbook.name}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Tag" value={tagId} onChange={(event) => setParam('tag', event.target.value)}>
-            <option value="">All tags</option>
-            {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>
-                {tag.name}
-              </option>
-            ))}
-          </select>
+          <Combobox
+            aria-label="Cookbook"
+            options={cookbooks}
+            value={cookbookId ? Number(cookbookId) : null}
+            onChange={(id) => setParam('cookbook', id === null ? '' : String(id))}
+            noneLabel="All cookbooks"
+          />
+          <Combobox
+            aria-label="Tag"
+            options={tags}
+            value={tagId ? Number(tagId) : null}
+            onChange={(id) => setParam('tag', id === null ? '' : String(id))}
+            noneLabel="All tags"
+          />
           <select
             aria-label="Sort by"
             value={SORTS[sort] ? sort : 'name'}

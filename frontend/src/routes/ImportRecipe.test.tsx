@@ -5,6 +5,7 @@ import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 
 import App from '../App'
 import type { RecipeCreate, RecipeImport } from '../api/types'
+import { choose } from '../test/combobox'
 import { renderWithProviders } from '../test/render'
 import { passwordOnly, server, signedIn } from '../test/server'
 
@@ -111,7 +112,7 @@ it('reviews the draft beside the source and creates new lookups once on save', a
   expect(screen.getAllByText('New: “leek”, added when you save.', { exact: false })).toHaveLength(2)
   expect(screen.getAllByLabelText('Measurement')[1]).toHaveDisplayValue('cup')
   // "whole" is new too; the review can settle it with an existing row instead.
-  await user.selectOptions(screen.getAllByLabelText('Measurement')[0], 'cup')
+  await choose(user, screen.getAllByLabelText('Measurement')[0], 'cup')
   expect(screen.getByDisplayValue('Sweat the leeks.')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Save recipe' }))
@@ -190,8 +191,7 @@ it('drops an imported author when the recipe gets a cookbook', async () => {
   const user = await readRecipe()
 
   await screen.findByText('New: “Ana Roux”, added when you save.', { exact: false })
-  await screen.findByRole('option', { name: 'Soups — Bo' })
-  await user.selectOptions(screen.getByLabelText('Cookbook'), 'Soups — Bo')
+  await choose(user, screen.getByLabelText('Cookbook'), 'Soups — Bo')
   expect(screen.queryByLabelText('Author')).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Save recipe' }))
 

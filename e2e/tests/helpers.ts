@@ -1,4 +1,4 @@
-import { test as base, expect, request, type APIRequestContext, type Page } from '@playwright/test'
+import { test as base, expect, request, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 
 // Seeded by `make e2e` before the tests run (scripts/create_user.py --password-stdin).
 export const COOK = { username: 'cook', password: 'cook-password', fullName: 'Home Cook' }
@@ -17,6 +17,13 @@ export const test = base.extend({
 })
 
 /** A suffix that keeps names unique across tests sharing one database. */
+/** Picks `option` in a Combobox by typing `text` into it (empty: shows every option) and clicking the option. */
+export async function choose(combobox: Locator, text: string, option = text) {
+  await combobox.click()
+  await combobox.fill(text)
+  await combobox.page().getByRole('option', { name: option, exact: true }).click()
+}
+
 export const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`
 
 export async function signIn(page: Page, user: { username: string; password: string }) {
