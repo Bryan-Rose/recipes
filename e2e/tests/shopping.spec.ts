@@ -64,3 +64,31 @@ test('build a shared shopping list from two recipes, tick it off and clear it', 
   await page.getByRole('button', { name: 'Clear list' }).click()
   await expect(page.getByText('Nothing on the list.')).toBeVisible()
 })
+
+test('a listed recipe keeps its amounts when its servings count is removed', async ({ page, baseURL }) => {
+  const id = unique()
+  const api = await apiAs(baseURL!, COOK)
+  const make = async (path: string, data: object) => (await (await api.post(`/api${path}`, { data })).json()).id as number
+  const butter = await make('/ingredients/', { name: `butter-${id}` })
+  const cup = await make('/measurements/', { name: `${id} cup` })
+  const bread = `E2E Bread ${id}`
+  const breadId = await make('/recipes/', {
+    name: bread,
+    servings: 4,
+    recipe_ingredients: [{ ingredient_id: butter, measurement_id: cup, amount_numerator: 1, amount_denominator: 1 }],
+  })
+  await api.put(`/api/shopping-list/recipes/${breadId}`, { data: { servings: 8 } })
+
+  await page.goto('/')
+  await signIn(page, COOK)
+  await page.goto(`/recipes/${breadId}/edit`)
+  await page.getByLabel('Servings').fill('')
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByText('Unsaved changes')).toBeHidden()
+
+  // 8 servings of a recipe for 4 is now 2 batches, still 2 cups.
+  await page.goto('/shopping')
+  await expect(page.getByLabel(`Batches of ${bread}`)).toHaveValue('2')
+  await expect(page.getByRole('checkbox', { name: `2 ${id} cups butter-${id}` })).toBeVisible()
+  await page.getByRole('button', { name: `Remove ${bread}` }).click()
+})

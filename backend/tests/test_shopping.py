@@ -243,3 +243,36 @@ def test_batches_scale_a_recipe_without_servings(client: TestClient, ingredient:
     assert _lines(client) == [("butter", "cup", 7, 4, False)]
 
     assert client.put(f"/shopping-list/recipes/{toast}", json={"batches": 0}).status_code == 422
+
+
+def test_a_listed_recipe_keeps_its_amounts_when_it_loses_or_gains_servings(
+    client: TestClient, ingredient: IngredientRead, measurement: MeasurementRead
+):
+    bread = _recipe(client, "Bread", 4, [(ingredient.id, measurement.id, 1, 1)])
+    client.put(f"/shopping-list/recipes/{bread}", json={"servings": 6})
+    assert _lines(client) == [("butter", "cup", 3, 2, False)]
+
+    # 6 servings of a recipe for 4 becomes 2 batches: rounded up, so never short.
+    assert client.patch(f"/recipes/{bread}", json={"servings": None}).status_code == 200
+    listed = client.get("/shopping-list").json()["recipes"][0]
+    assert (listed["servings"], listed["batches"]) == (None, 2)
+    assert _lines(client) == [("butter", "cup", 2, 1, False)]
+
+    # 2 batches of a recipe now for 3 becomes 6 servings.
+    assert client.patch(f"/recipes/{bread}", json={"servings": 3}).status_code == 200
+    assert _lines(client) == [("butter", "cup", 2, 1, False)]
+    assert client.get("/shopping-list").json()["recipes"][0]["servings"] == 6
+
+    # One servings count for another keeps the list's 6 servings, the people to feed, so the amounts follow
+    # the recipe's new yield: the same cup now serves 2.
+    assert client.patch(f"/recipes/{bread}", json={"servings": 2}).status_code == 200
+    assert _lines(client) == [("butter", "cup", 3, 1, False)]
+
+
+def test_a_listed_recipe_as_written_stays_as_written(client: TestClient, ingredient: IngredientRead, measurement: MeasurementRead):
+    bread = _recipe(client, "Bread", 4, [(ingredient.id, measurement.id, 1, 1)])
+    client.put(f"/shopping-list/recipes/{bread}", json={})
+    client.patch(f"/recipes/{bread}", json={"servings": None})
+    assert _lines(client) == [("butter", "cup", 1, 1, False)]
+    client.patch(f"/recipes/{bread}", json={"servings": 8})
+    assert _lines(client) == [("butter", "cup", 1, 1, False)]
