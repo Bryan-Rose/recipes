@@ -1,18 +1,16 @@
 import { expect, type Page } from '@playwright/test'
 
-import { COOK, PNG, apiAs, expectLoaded, signIn, test, unique } from './helpers'
+import { COOK, choose, PNG, apiAs, expectLoaded, signIn, test, unique } from './helpers'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await signIn(page, COOK)
 })
 
-/** Creates a lookup row inline through a picker's "+ New …" control. */
+/** Creates a lookup row inline through a picker's “Add …” option. */
 async function createInline(page: Page, label: string, name: string) {
-  await page.getByRole('button', { name: `+ New ${label.toLowerCase()}` }).click()
-  await page.getByLabel(`New ${label.toLowerCase()} name`).fill(name)
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(page.getByLabel(label, { exact: true })).toHaveValue(/\d+/)
+  await choose(page.getByLabel(label, { exact: true }), name, `Add “${name}”`)
+  await expect(page.getByLabel(label, { exact: true })).toHaveValue(name)
 }
 
 test('create, view, edit and delete a recipe', async ({ page }) => {
@@ -115,9 +113,7 @@ test('adding an ingredient someone else just created says it already exists', as
   const api = await apiAs(baseURL!, COOK)
   expect((await api.post('/api/ingredients/', { data: { name: ingredient } })).status()).toBe(201)
 
-  await page.getByRole('button', { name: '+ New ingredient' }).click()
-  await page.getByLabel('New ingredient name').fill(ingredient.toUpperCase())
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await choose(page.getByLabel('Ingredient', { exact: true }), ingredient.toUpperCase(), `Add “${ingredient.toUpperCase()}”`)
 
   await expect(page.getByText('Already exists')).toBeVisible()
   await expect(page.getByText(/constraint failed/)).toBeHidden()
@@ -134,13 +130,11 @@ test('an amount typed while a new ingredient saves is kept', async ({ page }) =>
 
   await page.getByRole('link', { name: 'New recipe', exact: true }).click()
   await page.getByRole('button', { name: '+ Add ingredient' }).click()
-  await page.getByRole('button', { name: '+ New ingredient' }).click()
-  await page.getByLabel('New ingredient name').fill(ingredient)
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await choose(page.getByLabel('Ingredient', { exact: true }), ingredient, `Add “${ingredient}”`)
   await page.getByLabel('Amount').fill('4')
   release()
 
-  await expect(page.getByLabel('Ingredient', { exact: true }).locator('option:checked')).toHaveText(ingredient)
+  await expect(page.getByLabel('Ingredient', { exact: true })).toHaveValue(ingredient)
   await expect(page.getByLabel('Amount')).toHaveValue('4')
 })
 
@@ -221,8 +215,12 @@ test('ingredients and equipment can be put in order when creating and when editi
   await page.getByLabel('Name').fill(name)
   for (const ingredient of [first, second]) {
     await page.getByRole('button', { name: '+ Add ingredient' }).click()
-    await page.getByLabel('Measurement', { exact: true }).last().selectOption(String(measurement.id))
-    await page.getByLabel('Ingredient', { exact: true }).last().selectOption(String(ingredient.id))
+    await choose(page.getByLabel('Measurement', { exact: true }).last(), measurement.name)
+    // Typing part of a name narrows the list to the names containing it, and offers to add it as typed.
+    const part = ingredient.name.slice(2).toUpperCase()
+    await page.getByLabel('Ingredient', { exact: true }).last().fill(part)
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveText([ingredient.name, `Add “${part}”`])
+    await page.getByRole('option', { name: ingredient.name }).click()
   }
   for (const item of ['Bowl', 'Tray']) {
     await page.getByRole('button', { name: '+ Add item' }).click()
@@ -340,7 +338,7 @@ test('the recipe list sorts and filters, and keeps that view after opening a rec
 
   const titles = page.locator('.recipe-card__title')
   await page.goto('/')
-  await page.getByLabel('Cookbook').selectOption({ label: `E2E Sort Book ${id}` })
+  await choose(page.getByLabel('Cookbook'), `E2E Sort Book ${id}`)
   await expect(titles).toHaveText([`Middling ${id}`, `Quick ${id}`, `Slow ${id}`])
   await page.getByLabel('Sort by').selectOption('Active time')
   await expect(titles).toHaveText([`Quick ${id}`, `Slow ${id}`, `Middling ${id}`])
@@ -389,10 +387,8 @@ test('tags are added and removed in the forms, shown, and filter the list', asyn
 
   await page.getByRole('link', { name: 'New recipe', exact: true }).click()
   await page.getByLabel('Name').fill(name)
-  await page.getByLabel('Tag', { exact: true }).selectOption({ label: weeknight })
-  await page.getByRole('button', { name: '+ New tag' }).click()
-  await page.getByLabel('New tag name').fill(vegan)
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await choose(page.getByLabel('Tag', { exact: true }), weeknight)
+  await choose(page.getByLabel('Tag', { exact: true }), vegan, `Add “${vegan}”`)
   await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveCount(2)
   await page.getByRole('button', { name: 'Save recipe' }).click()
 
@@ -410,10 +406,10 @@ test('tags are added and removed in the forms, shown, and filter the list', asyn
 
   // The tag link opens the list filtered by that tag.
   await tags.getByRole('link', { name: weeknight }).click()
-  await expect(page.getByLabel('Tag', { exact: true })).toHaveValue(/\d+/)
+  await expect(page.getByLabel('Tag', { exact: true })).toHaveValue(weeknight)
   await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: `E2E Untagged ${id}` })).toBeHidden()
-  await page.getByLabel('Tag', { exact: true }).selectOption({ label: 'All tags' })
+  await choose(page.getByLabel('Tag', { exact: true }), '', 'All tags')
   await expect(page.getByRole('link', { name: `E2E Untagged ${id}` })).toBeVisible()
 })
 
@@ -465,9 +461,9 @@ test('recipe names are unique per cookbook', async ({ page, baseURL }) => {
   const save = page.getByRole('button', { name: 'Save recipe' })
   await expect(page.getByText('already exists without a cookbook')).toBeVisible()
   await expect(save).toBeDisabled()
-  await page.getByLabel('Cookbook').selectOption(String(first.id))
+  await choose(page.getByLabel('Cookbook'), first.name, `${first.name} — ${author.name}`)
   await expect(page.getByText(`already exists in ${first.name}`)).toBeVisible()
-  await page.getByLabel('Cookbook').selectOption(String(second.id))
+  await choose(page.getByLabel('Cookbook'), second.name, `${second.name} — ${author.name}`)
   await save.click()
   await expect(page.getByRole('heading', { name: name.toLowerCase() })).toBeVisible()
 

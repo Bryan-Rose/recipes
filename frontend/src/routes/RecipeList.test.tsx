@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import App from '../App'
 import type { Cookbook, RecipeSummary } from '../api/types'
+import { choose } from '../test/combobox'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 
@@ -82,8 +83,9 @@ describe('recipe list', () => {
     renderWithProviders(<App />)
 
     const cookbook = await screen.findByRole('combobox', { name: 'Cookbook' })
-    expect(within(cookbook).getAllByRole('option').map((o) => o.textContent)).toEqual(['All cookbooks', 'Baking', 'Mastering'])
-    await user.selectOptions(cookbook, 'Mastering')
+    await user.click(cookbook)
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['All cookbooks', 'Baking', 'Mastering'])
+    await choose(user, cookbook, 'mast', 'Mastering')
     expect(names()).toEqual(['Omelette', 'Stew'])
 
     await user.type(screen.getByRole('textbox', { name: 'Search recipes' }), 'om')
@@ -109,16 +111,17 @@ describe('recipe list', () => {
     expect(within(screen.getByRole('list', { name: 'Omelette tags' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Dinner', 'Quick'])
 
     const tag = screen.getByRole('combobox', { name: 'Tag' })
-    expect(within(tag).getAllByRole('option').map((o) => o.textContent)).toEqual(['All tags', 'Dinner', 'Quick'])
-    await user.selectOptions(tag, 'Dinner')
+    await user.click(tag)
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['All tags', 'Dinner', 'Quick'])
+    await choose(user, tag, 'Dinner')
     expect(names()).toEqual(['Omelette', 'Stew'])
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Cookbook' }), 'Baking')
+    await choose(user, screen.getByRole('combobox', { name: 'Cookbook' }), 'Baking')
     expect(screen.getByText('No recipes match these filters.')).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Cookbook' }), 'All cookbooks')
+    await choose(user, screen.getByRole('combobox', { name: 'Cookbook' }), '', 'All cookbooks')
     await user.click(within(screen.getByRole('list', { name: 'Omelette tags' })).getByRole('link', { name: 'Quick' }))
-    expect(screen.getByRole('combobox', { name: 'Tag' })).toHaveValue('2')
+    expect(screen.getByRole('combobox', { name: 'Tag' })).toHaveValue('Quick')
     expect(names()).toEqual(['Omelette'])
   })
 
@@ -126,7 +129,7 @@ describe('recipe list', () => {
     renderWithProviders(<App />, { route: '/?sort=active&cookbook=5&q=e' })
 
     expect(await screen.findByRole('combobox', { name: 'Sort by' })).toHaveValue('active')
-    expect(screen.getByRole('combobox', { name: 'Cookbook' })).toHaveValue('5')
+    expect(screen.getByRole('combobox', { name: 'Cookbook' })).toHaveValue('Mastering')
     expect(screen.getByRole('textbox', { name: 'Search recipes' })).toHaveValue('e')
     expect(names()).toEqual(['Omelette', 'Stew'])
   })

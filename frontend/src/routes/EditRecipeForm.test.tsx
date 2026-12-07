@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import App from '../App'
 import type { Recipe } from '../api/types'
+import { choose } from '../test/combobox'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 import { EditRecipeForm } from './EditRecipeForm'
@@ -313,13 +314,11 @@ describe('ingredient editor', () => {
     const user = userEvent.setup()
     renderWithProviders(<EditRecipeForm recipe={withIngredient} />)
 
-    await user.click(await screen.findByRole('button', { name: '+ New ingredient' }))
-    await user.type(screen.getByLabelText('New ingredient name'), 'onion')
-    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await choose(user, await screen.findByLabelText('Ingredient'), 'onion', 'Add “onion”')
     await user.type(screen.getByLabelText('Amount'), '5')
     release()
 
-    await waitFor(() => expect(screen.getByLabelText('Ingredient', { exact: true })).toHaveValue('2'))
+    await waitFor(() => expect(screen.getByLabelText('Ingredient', { exact: true })).toHaveValue('onion'))
     expect(screen.getByLabelText('Amount')).toHaveValue(25)
   })
 
@@ -341,17 +340,17 @@ describe('ingredient editor', () => {
     renderWithProviders(<EditRecipeForm recipe={recipe} />)
 
     await user.click(screen.getByRole('button', { name: '+ Add ingredient' }))
-    await user.click(await screen.findByRole('button', { name: '+ New ingredient' }))
-    await user.type(screen.getByLabelText('New ingredient name'), 'onion')
-    // The picker's Add and Cancel come before the row's.
-    await user.click(screen.getAllByRole('button', { name: 'Add' })[0])
-    await user.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!)
+    await choose(user, await screen.findByLabelText('Ingredient'), 'onion', 'Add “onion”')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
     await user.click(screen.getByRole('button', { name: '+ Add ingredient' }))
     release()
 
     await waitFor(() => expect(created).toBe(true))
+    const picker = screen.getByLabelText('Ingredient', { exact: true })
+    expect(picker).toHaveValue('')
+    await user.click(picker)
     await expect.poll(() => screen.queryByRole('option', { name: 'onion' })).toBeInTheDocument() // the refetch landed
-    expect(screen.getByLabelText('Ingredient', { exact: true })).toHaveValue('')
+    expect(picker).toHaveValue('')
   })
 
   it('shows the error and keeps a new ingredient row', async () => {
@@ -362,13 +361,12 @@ describe('ingredient editor', () => {
     await user.click(screen.getByRole('button', { name: '+ Add ingredient' }))
     for (const label of ['Ingredient', 'Measurement', 'Preparation']) {
       const picker = screen.getByLabelText(label)
-      await expect.poll(() => picker).toBeEnabled() // disabled until its options load
-      await user.selectOptions(picker, 'leek')
+      await choose(user, picker, 'leek')
     }
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(await screen.findByText(/Server unavailable/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Ingredient')).toHaveValue('1')
+    expect(screen.getByLabelText('Ingredient')).toHaveValue('leek')
     expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
   })
 
@@ -380,8 +378,7 @@ describe('ingredient editor', () => {
     await user.click(screen.getByRole('button', { name: '+ Add ingredient' }))
     for (const label of ['Ingredient', 'Measurement', 'Preparation']) {
       const picker = screen.getByLabelText(label)
-      await expect.poll(() => picker).toBeEnabled() // disabled until its options load
-      await user.selectOptions(picker, 'leek')
+      await choose(user, picker, 'leek')
     }
     await user.click(screen.getByRole('button', { name: 'Add' }))
     expect(await screen.findByText(/Server unavailable/)).toBeInTheDocument()
@@ -405,8 +402,7 @@ describe('ingredient editor', () => {
     await user.click(screen.getByRole('button', { name: '+ Add ingredient' }))
     for (const label of ['Ingredient', 'Measurement', 'Preparation']) {
       const picker = screen.getByLabelText(label)
-      await expect.poll(() => picker).toBeEnabled() // disabled until its options load
-      await user.selectOptions(picker, 'leek')
+      await choose(user, picker, 'leek')
     }
     await user.click(screen.getByRole('button', { name: 'Add' }))
     await expect.poll(() => screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
@@ -440,7 +436,8 @@ describe('ingredient amounts and preparation', () => {
 
     expect(screen.getByLabelText('Amount')).toHaveValue(3)
     expect(screen.getByRole('combobox', { name: 'Fraction' })).toHaveDisplayValue('½')
-    await expect.poll(() => screen.getByLabelText('Preparation')).toHaveDisplayValue('None') // once options load
+    await expect.poll(() => screen.getByLabelText('Preparation').getAttribute('placeholder')).toBe('None') // once options load
+    expect(screen.getByLabelText('Preparation')).toHaveValue('')
   })
 
   it('posts "½" with an empty whole number and no preparation', async () => {
@@ -458,7 +455,7 @@ describe('ingredient amounts and preparation', () => {
     for (const label of ['Ingredient', 'Measurement']) {
       const picker = screen.getByLabelText(label)
       await expect.poll(() => picker).toBeEnabled()
-      await user.selectOptions(picker, 'leek')
+      await choose(user, picker, 'leek')
     }
     await user.clear(screen.getByLabelText('Amount'))
     expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled() // 0 is not an amount
@@ -546,10 +543,8 @@ describe('recipe author', () => {
     const user = userEvent.setup()
     renderWithProviders(<EditRecipeForm recipe={{ ...recipe, author_id: 2, author: { id: 2, name: 'Ana Roux' } }} />)
 
-    await screen.findByRole('option', { name: 'Ana Roux' })
-    expect(screen.getByLabelText('Author')).toHaveDisplayValue('Ana Roux')
-    await screen.findByRole('option', { name: 'Soups — Bo' })
-    await user.selectOptions(screen.getByLabelText('Cookbook'), 'Soups — Bo')
+    await waitFor(() => expect(screen.getByLabelText('Author')).toHaveValue('Ana Roux'))
+    await choose(user, screen.getByLabelText('Cookbook'), 'Soups — Bo')
     expect(screen.queryByLabelText('Author')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save details' }))
 
@@ -601,7 +596,7 @@ describe('recipe details form', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Remove tag Quick' }))
     expect(screen.getByRole('button', { name: 'Save details' })).toBeEnabled()
-    await user.selectOptions(screen.getByLabelText('Tag'), await screen.findByRole('option', { name: 'Quick' }))
+    await choose(user, screen.getByLabelText('Tag'), 'Quick')
     expect(screen.getByRole('button', { name: 'Save details' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Remove tag Dinner' }))

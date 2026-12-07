@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from 'react'
 
 import { useAuthors, useCookbooks, useCreateAuthor, useCreateTag, useTags } from '../api/lookups'
 import type { RecipeScalars } from './drafts'
+import { Combobox } from './Combobox'
 import { LookupPicker } from './LookupPicker'
 
 interface RecipeFieldsProps {
@@ -24,13 +25,13 @@ export function RecipeFields({ value, onChange, pendingAuthor, onPickAuthor }: R
     onChange((current) => ({ ...current, [key]: next }))
   }
 
-  function setCookbook(raw: string) {
-    if (raw === '') {
+  function setCookbook(id: number | null) {
+    if (id === null) {
       // The page input is disabled without a cookbook, so a kept page would be saved invisibly.
       onChange((current) => ({ ...current, cookbook_id: null, cookbook_page: null }))
     } else {
       // A cookbook brings its own author; the API refuses both.
-      onChange((current) => ({ ...current, cookbook_id: Number(raw), author_id: null }))
+      onChange((current) => ({ ...current, cookbook_id: id, author_id: null }))
     }
   }
 
@@ -54,18 +55,13 @@ export function RecipeFields({ value, onChange, pendingAuthor, onPickAuthor }: R
       <div className="field-grid">
         <div className="field">
           <label htmlFor="recipe-cookbook">Cookbook</label>
-          <select
+          <Combobox
             id="recipe-cookbook"
-            value={value.cookbook_id ?? ''}
-            onChange={(event) => setCookbook(event.target.value)}
-          >
-            <option value="">No cookbook</option>
-            {cookbooks?.map((cookbook) => (
-              <option key={cookbook.id} value={cookbook.id}>
-                {cookbook.name} — {cookbook.author.name}
-              </option>
-            ))}
-          </select>
+            options={cookbooks?.map((cookbook) => ({ id: cookbook.id, name: `${cookbook.name} — ${cookbook.author.name}` }))}
+            value={value.cookbook_id}
+            onChange={setCookbook}
+            noneLabel="No cookbook"
+          />
         </div>
 
         <div className="field">

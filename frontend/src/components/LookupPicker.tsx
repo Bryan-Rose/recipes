@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { findByName } from '../api/lookups'
 import { describeError } from '../api/errors'
 import type { Lookup } from '../api/types'
+import { Combobox } from './Combobox'
 
 interface LookupPickerProps<T extends Lookup> {
   label: string
@@ -18,11 +18,9 @@ interface LookupPickerProps<T extends Lookup> {
 }
 
 /**
- * A <select> over one of the lookup tables, with an inline "add new" that
- * creates the row and selects it.
- *
- * Names are unique, and posting an existing one returns 409. Matching against
- * the already-loaded list first turns that into simply selecting the existing row.
+ * A Combobox over one of the lookup tables. Typing a name that isn't there offers “Add …”,
+ * which creates the row and picks it; a name that is there (ignoring case) is simply picked,
+ * since posting an existing one would be a 409.
  */
 export function LookupPicker<T extends Lookup>({
   label,
@@ -34,12 +32,10 @@ export function LookupPicker<T extends Lookup>({
   noneLabel,
   pendingName,
 }: LookupPickerProps<T>) {
-  const [isAdding, setIsAdding] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [adding, setAdding] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
-  const selectId = useId()
-  // Bumped by reset() (Cancel, Escape, a finished save) and on unmount: a create resolving after either must not pick, here or in a row that replaced this one.
+  const inputId = useId()
+  // Bumped by a pick and on unmount: a create resolving after either must not pick, here or in a row that replaced this one.
   const attempt = useRef(0)
   useEffect(
     () => () => {
@@ -48,58 +44,53 @@ export function LookupPicker<T extends Lookup>({
     [],
   )
 
-  async function commit() {
-    const name = draft.trim()
-    if (name === '' || isSaving) return // Enter bypasses the disabled Add
+  function pick(id: number | null) {
+    attempt.current += 1
+    setAdding(null)
+    setError(null)
+    onChange(id)
+  }
 
-    const existing = findByName(options, name)
-    if (existing) {
-      onChange(existing.id)
-      reset()
-      return
-    }
-
+  async function create(name: string) {
+    if (adding !== null) return // one at a time
     const current = attempt.current
-    setIsSaving(true)
+    setAdding(name)
     setError(null)
     try {
       const created = await onCreate(name)
-      if (attempt.current !== current) return
-      onChange(created.id)
-      reset()
+      if (attempt.current === current) pick(created.id)
     } catch (caught) {
-      if (attempt.current === current) setError(describeError(caught))
-    } finally {
-      if (attempt.current === current) setIsSaving(false) // reset() already cleared it for an abandoned one
+      if (attempt.current === current) {
+        setAdding(null)
+        setError(describeError(caught))
+      }
     }
-  }
-
-  function reset() {
-    attempt.current += 1
-    setIsSaving(false)
-    setDraft('')
-    setIsAdding(false)
-    setError(null)
   }
 
   return (
     <div className="field">
-      <label htmlFor={selectId}>{label}</label>
-      <select
-        id={selectId}
-        value={value ?? ''}
-        disabled={disabled || options === undefined}
-        onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
-      >
-        <option value="" disabled={noneLabel === undefined}>
-          {options === undefined ? 'Loading…' : (noneLabel ?? `Select ${label.toLowerCase()}…`)}
-        </option>
-        {options?.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.name}
-          </option>
-        ))}
-      </select>
+      <label htmlFor={inputId}>{label}</label>
+      <Combobox
+        id={inputId}
+        options={options}
+        value={value}
+        onChange={pick}
+        onCreate={(name) => void create(name)}
+        disabled={disabled}
+        noneLabel={noneLabel}
+        placeholder={noneLabel ?? `Select ${label.toLowerCase()}…`}
+      />
+
+      {adding !== null && (
+        <p className="muted picker__pending" role="status">
+          Adding “{adding}”…
+        </p>
+      )}
+      {error && (
+        <p className="error-box" style={{ marginTop: '0.4rem' }}>
+          {error}
+        </p>
+      )}
 
       {value === null && pendingName && (
         <p className="muted picker__pending">
@@ -108,43 +99,6 @@ export function LookupPicker<T extends Lookup>({
             Don’t add
           </button>
         </p>
-      )}
-
-      {isAdding ? (
-        <div className="picker__create">
-          <input
-            type="text"
-            autoFocus
-            aria-label={`New ${label.toLowerCase()} name`}
-            value={draft}
-            placeholder={`New ${label.toLowerCase()}`}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                void commit()
-              }
-              if (event.key === 'Escape') reset()
-            }}
-          />
-          <div className="row" style={{ marginTop: '0.3rem' }}>
-            <button type="button" onClick={() => void commit()} disabled={isSaving || draft.trim() === ''}>
-              {isSaving ? 'Adding…' : 'Add'}
-            </button>
-            <button type="button" className="ghost" onClick={reset}>
-              Cancel
-            </button>
-          </div>
-          {error && (
-            <p className="error-box" style={{ marginTop: '0.4rem' }}>
-              {error}
-            </p>
-          )}
-        </div>
-      ) : (
-        <button type="button" className="ghost picker__create" onClick={() => setIsAdding(true)} disabled={disabled}>
-          + New {label.toLowerCase()}
-        </button>
       )}
     </div>
   )

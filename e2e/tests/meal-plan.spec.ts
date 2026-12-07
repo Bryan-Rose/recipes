@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 
-import { COOK, apiAs, signIn, test, unique } from './helpers'
+import { COOK, choose, apiAs, signIn, test, unique } from './helpers'
 
 test('plan a week of meals and add it to the shopping list', async ({ page, baseURL }) => {
   const id = unique()
@@ -28,7 +28,7 @@ test('plan a week of meals and add it to the shopping list', async ({ page, base
     [toast, '2030-01-07'],
     [toast, '2030-01-08'],
   ]) {
-    await page.getByRole('combobox', { name: 'Recipe', exact: true }).selectOption({ label: recipe })
+    await choose(page.getByRole('combobox', { name: 'Recipe', exact: true }), recipe)
     await page.getByRole('combobox', { name: 'Day', exact: true }).selectOption(day)
     await page.getByRole('button', { name: 'Plan it' }).click()
   }

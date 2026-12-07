@@ -1,0 +1,96 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+
+import { Combobox } from './Combobox'
+
+const options = [
+  { id: 1, name: 'butter' },
+  { id: 2, name: 'all-purpose flour' },
+  { id: 3, name: 'bread flour' },
+]
+
+function Harness({ initial = null, onCreate, noneLabel }: { initial?: number | null; onCreate?: (name: string) => void; noneLabel?: string }) {
+  const [value, setValue] = useState<number | null>(initial)
+  return (
+    <form onSubmit={submitted}>
+      <Combobox aria-label="Ingredient" options={options} value={value} onChange={setValue} onCreate={onCreate} noneLabel={noneLabel} />
+      <output role="status">{String(value)}</output>
+    </form>
+  )
+}
+const submitted = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
+
+function setup(props: Parameters<typeof Harness>[0] = {}) {
+  render(<Harness {...props} />)
+  return { user: userEvent.setup(), box: screen.getByRole('combobox', { name: 'Ingredient' }) }
+}
+const names = () => screen.getAllByRole('option').map((option) => option.textContent)
+const picked = () => screen.getByRole('status').textContent
+
+describe('Combobox', () => {
+  it('filters by any part of the name, ignoring case, and picks by click', async () => {
+    const { user, box } = setup()
+
+    await user.type(box, 'FLOUR')
+    expect(names()).toEqual(['all-purpose flour', 'bread flour'])
+    await user.click(screen.getByRole('option', { name: 'bread flour' }))
+
+    expect(picked()).toBe('3')
+    expect(box).toHaveValue('bread flour')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('works from the keyboard without submitting the form', async () => {
+    const { user, box } = setup()
+
+    await user.type(box, 'fl{ArrowDown}{Enter}')
+    expect(picked()).toBe('3')
+    expect(submitted).not.toHaveBeenCalled()
+
+    // Arrows open the list at the picked option and stop at its ends.
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
+    expect(box).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'bread flour' }).id)
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{Enter}')
+    expect(picked()).toBe('1')
+  })
+
+  it('puts the picked name back on Escape or leaving the field', async () => {
+    const { user, box } = setup({ initial: 1 })
+
+    await user.type(box, 'zz')
+    expect(screen.getByText('No matches')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(box).toHaveValue('butter')
+
+    await user.type(box, 'bread')
+    await user.tab()
+    expect(box).toHaveValue('butter')
+    expect(picked()).toBe('1')
+  })
+
+  it('clears the choice through the none option', async () => {
+    const { user, box } = setup({ initial: 1, noneLabel: 'None' })
+
+    await user.click(box)
+    expect(names()).toEqual(['None', 'butter', 'all-purpose flour', 'bread flour'])
+    expect(screen.getByRole('option', { name: 'butter' })).toHaveAttribute('aria-selected', 'true') // starts at the picked one
+    await user.click(screen.getByRole('option', { name: 'None' }))
+
+    expect(picked()).toBe('null')
+    expect(box).toHaveValue('')
+  })
+
+  it('offers to add typed text that matches no name exactly', async () => {
+    const onCreate = vi.fn()
+    const { user, box } = setup({ onCreate })
+
+    await user.type(box, ' Butter ')
+    expect(names()).toEqual(['butter']) // an exact match, so nothing to add
+    await user.clear(box)
+    await user.type(box, ' brown butter {Enter}')
+
+    expect(onCreate).toHaveBeenCalledWith('brown butter')
+  })
+})

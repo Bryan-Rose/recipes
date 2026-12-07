@@ -452,9 +452,44 @@
   }
 }
 
-.picker__create {
-  margin-top: 0.3rem;
-  font-size: 0.8rem;
+/* --- Combobox ----------------------------------------------------------- */
+
+.combobox {
+  position: relative;
+}
+
+.combobox__list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+
+.combobox__option,
+.combobox__empty {
+  padding: 0.35rem 0.6rem;
+}
+
+.combobox__option {
+  cursor: pointer;
+}
+
+.combobox__option[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.combobox__empty {
+  color: var(--text-faint);
 }
 
 .picker__pending {

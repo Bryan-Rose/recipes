@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../api/client'
+import { choose } from '../test/combobox'
 import { LookupPicker } from './LookupPicker'
 
 const options = [
@@ -13,86 +14,72 @@ const options = [
 function setup(onCreate = vi.fn()) {
   const onChange = vi.fn()
   const { unmount } = render(<LookupPicker label="Ingredient" options={options} value={null} onChange={onChange} onCreate={onCreate} />)
-  return { onChange, onCreate, unmount, user: userEvent.setup() }
+  return { onChange, onCreate, unmount, user: userEvent.setup(), box: screen.getByLabelText('Ingredient') }
 }
 
 describe('LookupPicker', () => {
   it('selects an existing option', async () => {
-    const { onChange, user } = setup()
+    const { onChange, user, box } = setup()
 
-    await user.selectOptions(screen.getByLabelText('Ingredient'), 'flour')
+    await choose(user, box, 'fl', 'flour')
 
     expect(onChange).toHaveBeenCalledWith(2)
   })
 
   it('selects the existing row instead of creating a duplicate, ignoring case and spaces', async () => {
-    const { onChange, onCreate, user } = setup()
+    const { onChange, onCreate, user, box } = setup()
 
-    await user.click(screen.getByRole('button', { name: '+ New ingredient' }))
-    await user.type(screen.getByLabelText('New ingredient name'), '  Butter {Enter}')
+    await user.type(box, '  Butter {Enter}')
 
     expect(onCreate).not.toHaveBeenCalled()
     expect(onChange).toHaveBeenCalledWith(1)
   })
 
   it('creates a new row and selects it', async () => {
-    const { onChange, onCreate, user } = setup(vi.fn().mockResolvedValue({ id: 3, name: 'sugar' }))
+    const { onChange, onCreate, user, box } = setup(vi.fn().mockResolvedValue({ id: 3, name: 'sugar' }))
 
-    await user.click(screen.getByRole('button', { name: '+ New ingredient' }))
-    await user.type(screen.getByLabelText('New ingredient name'), 'sugar')
-    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await choose(user, box, 'sugar', 'Add “sugar”')
 
     expect(onCreate).toHaveBeenCalledWith('sugar')
-    expect(onChange).toHaveBeenCalledWith(3)
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith(3))
   })
 
   it.each([
-    ['Cancel is clicked', async ({ user }: { user: ReturnType<typeof userEvent.setup> }) => await user.click(screen.getByRole('button', { name: 'Cancel' }))],
+    ['another option is picked', async ({ user, box }: { user: ReturnType<typeof userEvent.setup>; box: HTMLElement }) => await choose(user, box, 'flour')],
     ['the picker is removed', ({ unmount }: { unmount: () => void }) => unmount()],
   ])('ignores a create that resolves after %s', async (_, leave) => {
     let resolve!: (row: { id: number; name: string }) => void
-    const { onChange, unmount, user } = setup(vi.fn(() => new Promise((r) => (resolve = r))))
+    const { onChange, unmount, user, box } = setup(vi.fn(() => new Promise((r) => (resolve = r))))
 
-    await user.click(screen.getByRole('button', { name: '+ New ingredient' }))
-    await user.type(screen.getByLabelText('New ingredient name'), 'sugar')
-    await user.click(screen.getByRole('button', { name: 'Add' }))
-    await leave({ user, unmount })
+    await choose(user, box, 'sugar', 'Add “sugar”')
+    expect(screen.getByRole('status')).toHaveTextContent('Adding “sugar”…')
+    onChange.mockClear()
+    await leave({ user, box, unmount })
+    const picks = onChange.mock.calls.length
     resolve({ id: 3, name: 'sugar' })
 
     await new Promise((r) => setTimeout(r)) // let the awaited create continue
-    expect(onChange).not.toHaveBeenCalled()
+    expect(onChange).toHaveBeenCalledTimes(picks)
+    expect(onChange).not.toHaveBeenCalledWith(3)
   })
 
-  it('keeps a newer create in flight when one abandoned by Cancel resolves', async () => {
-    const pending: ((row: { id: number; name: string }) => void)[] = []
-    const { onChange, onCreate, user } = setup(vi.fn(() => new Promise((r) => pending.push(r))))
+  it('makes one create at a time', async () => {
+    const { onCreate, user, box } = setup(vi.fn(() => new Promise(() => {})))
 
-    await user.click(screen.getByRole('button', { name: '+ New ingredient' }))
-    await user.type(screen.getByLabelText('New ingredient name'), 'sugar{Enter}')
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    await user.click(screen.getByRole('button', { name: '+ New ingredient' }))
-    await user.type(screen.getByLabelText('New ingredient name'), 'salt{Enter}')
-    pending[0]({ id: 3, name: 'sugar' })
-    await new Promise((r) => setTimeout(r)) // let the abandoned create finish
+    await user.type(box, 'sugar{Enter}')
+    await user.type(box, 'salt{Enter}')
 
-    expect(screen.getByRole('button', { name: 'Adding…' })).toBeDisabled()
-    await user.type(screen.getByLabelText('New ingredient name'), '{Enter}') // no second POST while saving
-    expect(onCreate).toHaveBeenCalledTimes(2)
-
-    pending[1]({ id: 4, name: 'salt' })
-    await screen.findByRole('button', { name: '+ New ingredient' })
-    expect(onChange.mock.calls).toEqual([[4]])
+    expect(onCreate.mock.calls).toEqual([['sugar']])
   })
 
-  it('shows the error and keeps the draft when creating fails', async () => {
+  it('shows the error when creating fails', async () => {
     const conflict = new ApiError(409, { detail: 'Already exists' }, 'fallback')
-    const { onChange, user } = setup(vi.fn().mockRejectedValue(conflict))
+    const { onChange, user, box } = setup(vi.fn().mockRejectedValue(conflict))
 
-    await user.click(screen.getByRole('button', { name: '+ New ingredient' }))
-    await user.type(screen.getByLabelText('New ingredient name'), 'sugar{Enter}')
+    await user.type(box, 'sugar{Enter}')
 
     expect(await screen.findByText('Already exists')).toBeInTheDocument()
-    expect(screen.getByLabelText('New ingredient name')).toHaveValue('sugar')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(onChange).not.toHaveBeenCalled()
   })
 })
