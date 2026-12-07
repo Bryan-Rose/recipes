@@ -1,3 +1,4 @@
+import math
 from collections.abc import Sequence
 from fractions import Fraction
 from pathlib import Path
@@ -126,7 +127,7 @@ def update_recipe(db: Session, recipe: Recipe, recipe_in: RecipeUpdate) -> Recip
             raise AuthorWithCookbookError
         if "cookbook_id" in changes:
             changes["author_id"] = None  # a cookbook brings its own author, as the UI shows
-    if "servings" in changes:
+    if "servings" in changes:  # before the setattr below, while recipe.servings is still the old count
         _keep_listed_amounts(db, recipe, changes["servings"])
     for field, value in changes.items():
         setattr(recipe, field, value)
@@ -146,7 +147,7 @@ def _keep_listed_amounts(db: Session, recipe: Recipe, new_servings: int | None) 
         return
     if recipe.servings and not new_servings:
         # Rounded up: shopping for a little more beats running short.
-        entry.batches = -(-(entry.servings or recipe.servings) // recipe.servings)
+        entry.batches = math.ceil(Fraction(entry.servings or recipe.servings, recipe.servings))
         entry.servings = None
     elif new_servings and not recipe.servings:
         entry.servings = entry.batches * new_servings

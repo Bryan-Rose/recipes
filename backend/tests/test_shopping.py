@@ -263,7 +263,8 @@ def test_a_listed_recipe_keeps_its_amounts_when_it_loses_or_gains_servings(
     assert _lines(client) == [("butter", "cup", 2, 1, False)]
     assert client.get("/shopping-list").json()["recipes"][0]["servings"] == 6
 
-    # Changing one servings count for another needs no conversion: the list keeps its 6 servings.
+    # One servings count for another keeps the list's 6 servings, the people to feed, so the amounts follow
+    # the recipe's new yield: the same cup now serves 2.
     assert client.patch(f"/recipes/{bread}", json={"servings": 2}).status_code == 200
     assert _lines(client) == [("butter", "cup", 3, 1, False)]
 
