@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.imports import RecipeImportRecord
 from app.models.recipe import Recipe, RecipeIngredient, Requirement, Step, Tag
+from app.models.shopping import ShoppingListRecipe
 from app.schemas.recipes import (
     ImageUpload,
     RecipeCreate,
@@ -125,6 +126,8 @@ def update_recipe(db: Session, recipe: Recipe, recipe_in: RecipeUpdate) -> Recip
             raise AuthorWithCookbookError
         if "cookbook_id" in changes:
             changes["author_id"] = None  # a cookbook brings its own author, as the UI shows
+    if "servings" in changes:
+        _keep_listed_amounts(db, recipe, changes["servings"])
     for field, value in changes.items():
         setattr(recipe, field, value)
     if recipe_in.tag_ids is not None:
@@ -133,6 +136,21 @@ def update_recipe(db: Session, recipe: Recipe, recipe_in: RecipeUpdate) -> Recip
     db.commit()
     db.refresh(recipe)
     return recipe
+
+
+def _keep_listed_amounts(db: Session, recipe: Recipe, new_servings: int | None) -> None:
+    """The shopping list scales by servings or by batches depending on whether the recipe has a servings count,
+    so gaining or losing one converts the listed entry rather than silently changing its amounts."""
+    entry = db.get(ShoppingListRecipe, recipe.id)
+    if entry is None:
+        return
+    if recipe.servings and not new_servings:
+        # Rounded up: shopping for a little more beats running short.
+        entry.batches = -(-(entry.servings or recipe.servings) // recipe.servings)
+        entry.servings = None
+    elif new_servings and not recipe.servings:
+        entry.servings = entry.batches * new_servings
+        entry.batches = 1
 
 
 def delete_recipe(db: Session, recipe: Recipe, images_dir: Path) -> None:
