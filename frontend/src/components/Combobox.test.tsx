@@ -11,11 +11,18 @@ const options = [
   { id: 3, name: 'bread flour' },
 ]
 
-function Harness({ initial = null, onCreate, noneLabel }: { initial?: number | null; onCreate?: (name: string) => void; noneLabel?: string }) {
+interface HarnessProps {
+  initial?: number | null
+  onCreate?: (name: string) => void
+  noneLabel?: string
+  list?: typeof options
+}
+
+function Harness({ initial = null, onCreate, noneLabel, list = options }: HarnessProps) {
   const [value, setValue] = useState<number | null>(initial)
   return (
     <form onSubmit={submitted}>
-      <Combobox aria-label="Ingredient" options={options} value={value} onChange={setValue} onCreate={onCreate} noneLabel={noneLabel} />
+      <Combobox aria-label="Ingredient" options={list} value={value} onChange={setValue} onCreate={onCreate} noneLabel={noneLabel} />
       <output role="status">{String(value)}</output>
     </form>
   )
@@ -54,6 +61,14 @@ describe('Combobox', () => {
     expect(box).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'bread flour' }).id)
     await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{Enter}')
     expect(picked()).toBe('1')
+  })
+
+  it('highlights an exact name match for Enter, even when other names containing it come first', async () => {
+    const { user, box } = setup({ list: [{ id: 1, name: 'Kosher salt' }, { id: 2, name: 'Salt' }, { id: 3, name: 'Sea salt' }] })
+
+    await user.type(box, ' SALT {Enter}')
+
+    expect(picked()).toBe('2')
   })
 
   it('puts the picked name back on Escape or leaving the field', async () => {
