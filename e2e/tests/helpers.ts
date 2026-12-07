@@ -16,7 +16,6 @@ export const test = base.extend({
   extraHTTPHeaders: async ({}, use) => use({ 'X-Forwarded-For': clientAddress() }),
 })
 
-/** A suffix that keeps names unique across tests sharing one database. */
 /** Picks `option` in a Combobox by typing `text` into it (empty: shows every option) and clicking the option. */
 export async function choose(combobox: Locator, text: string, option = text) {
   await combobox.click()
@@ -24,6 +23,7 @@ export async function choose(combobox: Locator, text: string, option = text) {
   await combobox.page().getByRole('option', { name: option, exact: true }).click()
 }
 
+/** A suffix that keeps names unique across tests sharing one database. */
 export const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`
 
 export async function signIn(page: Page, user: { username: string; password: string }) {

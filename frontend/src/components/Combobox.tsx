@@ -42,7 +42,8 @@ export function Combobox({
   const [open, setOpen] = useState(false)
   // What's typed; null shows the picked option's name.
   const [query, setQuery] = useState<string | null>(null)
-  const [active, setActive] = useState(0)
+  // The highlighted item; null highlights an exact name match, else the first item.
+  const [active, setActive] = useState<number | null>(null)
 
   const selected = options?.find((option) => option.id === value)
   const needle = query?.trim().toLowerCase() ?? ''
@@ -55,7 +56,8 @@ export function Combobox({
     const name = query!.trim()
     items.push({ label: `Add “${name}”`, pick: () => onCreate(name) })
   }
-  const current = Math.min(active, items.length - 1)
+  const exact = needle === '' ? -1 : items.findIndex((item) => item.label.trim().toLowerCase() === needle)
+  const current = Math.min(active ?? Math.max(0, exact), items.length - 1)
   const optionId = (index: number) => `${listId}-${index}`
 
   useEffect(() => {
@@ -87,7 +89,7 @@ export function Combobox({
         role="combobox"
         aria-label={ariaLabel}
         aria-expanded={open}
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
         aria-autocomplete="list"
         aria-activedescendant={open && current >= 0 ? optionId(current) : undefined}
         autoComplete="off"
@@ -99,7 +101,7 @@ export function Combobox({
         onChange={(event) => {
           setQuery(event.target.value)
           setOpen(true)
-          setActive(0)
+          setActive(null)
         }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

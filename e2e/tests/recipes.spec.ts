@@ -205,7 +205,7 @@ test('ingredients and equipment can be put in order when creating and when editi
   const api = await apiAs(baseURL!, COOK)
   const measurement = await (await api.post('/api/measurements/', { data: { name: `tin-${id}` } })).json()
   const [first, second] = await Promise.all(
-    ['oats', 'honey'].map(async (base) => (await api.post('/api/ingredients/', { data: { name: `${base}-${id}` } })).json()),
+    ['oats', 'honey', 'acacia honey'].map(async (base) => (await api.post('/api/ingredients/', { data: { name: `${base}-${id}` } })).json()),
   )
   await api.dispose()
   const ingredients = page.locator('.ingredient-list li')
@@ -216,12 +216,17 @@ test('ingredients and equipment can be put in order when creating and when editi
   for (const ingredient of [first, second]) {
     await page.getByRole('button', { name: '+ Add ingredient' }).click()
     await choose(page.getByLabel('Measurement', { exact: true }).last(), measurement.name)
-    // Typing part of a name narrows the list to the names containing it, and offers to add it as typed.
-    const part = ingredient.name.slice(2).toUpperCase()
-    await page.getByLabel('Ingredient', { exact: true }).last().fill(part)
-    await expect(page.getByRole('listbox').getByRole('option')).toHaveText([ingredient.name, `Add “${part}”`])
-    await page.getByRole('option', { name: ingredient.name }).click()
   }
+  // Typing part of a name narrows the list to the names containing it, and offers to add it as typed.
+  const part = first.name.slice(2).toUpperCase()
+  await page.getByLabel('Ingredient', { exact: true }).first().fill(part)
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([first.name, `Add “${part}”`])
+  await page.getByRole('option', { name: first.name }).click()
+  // Enter picks the exact name, though "acacia honey" sorts before it.
+  await page.getByLabel('Ingredient', { exact: true }).last().fill(second.name)
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([`acacia ${second.name}`, second.name])
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Ingredient', { exact: true }).last()).toHaveValue(second.name)
   for (const item of ['Bowl', 'Tray']) {
     await page.getByRole('button', { name: '+ Add item' }).click()
     await page.getByPlaceholder('Large pot').last().fill(item)
