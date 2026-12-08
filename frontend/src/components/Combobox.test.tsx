@@ -71,6 +71,23 @@ describe('Combobox', () => {
     expect(picked()).toBe('2')
   })
 
+  it('finds a name by its singular or plural instead of offering to add it', async () => {
+    const onCreate = vi.fn()
+    const { user, box } = setup({ onCreate, list: [{ id: 1, name: 'carrot cake' }, { id: 2, name: 'Carrots' }, { id: 3, name: 'Berry' }] })
+
+    await user.type(box, 'carrot')
+    expect(names()).toEqual(['carrot cake', 'Carrots'])
+    await user.keyboard('{Enter}')
+    expect(picked()).toBe('2')
+
+    await user.clear(box)
+    await user.type(box, 'berries') // not part of "Berry", but its plural
+    expect(names()).toEqual(['Berry'])
+    await user.keyboard('{Enter}')
+    expect(picked()).toBe('3')
+    expect(onCreate).not.toHaveBeenCalled()
+  })
+
   it('puts the picked name back on Escape or leaving the field', async () => {
     const { user, box } = setup({ initial: 1 })
 

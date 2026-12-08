@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 
-import { findByName } from '../api/lookups'
 import type { Lookup } from '../api/types'
+import { matchName } from './drafts'
 
 interface ComboboxProps {
   /** For a <label htmlFor>; or give aria-label. */
@@ -42,21 +42,23 @@ export function Combobox({
   const [open, setOpen] = useState(false)
   // What's typed; null shows the picked option's name.
   const [query, setQuery] = useState<string | null>(null)
-  // The highlighted item; null highlights an exact name match, else the first item.
+  // The highlighted item; null highlights the matching name, else the first item.
   const [active, setActive] = useState<number | null>(null)
 
   const selected = options?.find((option) => option.id === value)
   const needle = query?.trim().toLowerCase() ?? ''
   const items: Item[] = []
   if (noneLabel !== undefined && needle === '') items.push({ label: noneLabel, pick: () => onChange(null) })
+  // The same name by case or singular/plural ("carrot" finds "Carrots"), listed even when the text isn't part of it.
+  const match = needle === '' ? undefined : matchName(options ?? [], needle)
   for (const option of options ?? []) {
-    if (option.name.toLowerCase().includes(needle)) items.push({ label: option.name, pick: () => onChange(option.id) })
+    if (option === match || option.name.toLowerCase().includes(needle)) items.push({ label: option.name, pick: () => onChange(option.id) })
   }
-  if (onCreate && needle !== '' && !findByName(options, needle)) {
+  if (onCreate && needle !== '' && !match) {
     const name = query!.trim()
     items.push({ label: `Add “${name}”`, pick: () => onCreate(name) })
   }
-  const exact = needle === '' ? -1 : items.findIndex((item) => item.label.trim().toLowerCase() === needle)
+  const exact = match ? items.findIndex((item) => item.label === match.name) : -1
   const current = Math.min(active ?? Math.max(0, exact), items.length - 1)
   const optionId = (index: number) => `${listId}-${index}`
 
