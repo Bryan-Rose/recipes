@@ -100,6 +100,17 @@ def test_prompt_lists_existing_lookups_and_the_text(
     assert f"<existing_tags>\n{tag.name}\n</existing_tags>" in prompt
 
 
+def test_prompt_keeps_notes_to_cooking_and_serving(client: TestClient, fake_api: FakeApi):
+    client.post("/imports/text", json={"text": "Pancakes"})
+    (system,) = [line for line in fake_api.requests[0]["system"].splitlines() if line.startswith("- notes:")]
+    assert "only text that changes how the recipe is made or served" in system
+    for kept in ("substitutions", "make-ahead and storage", "serving suggestions", "doneness cues"):
+        assert kept in system
+    for dropped in ("background, stories, the author's anecdotes, history", "headnote", "blog post"):
+        assert dropped in system
+    assert "Then the lines above" in system
+
+
 def test_model_comes_from_settings(client: TestClient, fake_api: FakeApi, imports_dir: Path):
     fastapi_app.dependency_overrides[get_settings] = lambda: Settings(import_model="claude-haiku-5-5", imports_dir=imports_dir)
     client.post("/imports/text", json={"text": "Pancakes"})
