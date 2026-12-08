@@ -18,16 +18,27 @@ from tests.test_imports import FakeApi, fake_api  # noqa: F401 — fixture
 @pytest.mark.parametrize("subnets", ["", "   ", "192.168.1.0/33", "192.168.1", "300.1.1.1", "fd00::/8", "all", "10.0.0.0/255.0.0.0"])
 def test_login_free_mode_refuses_a_missing_or_bad_subnet_list(subnets: str):
     with pytest.raises(ValidationError, match="RECIPES_ALLOWED_SUBNETS"):
-        Settings(auth_enabled=False, allowed_subnets=subnets)
+        Settings(auth_enabled=False, allowed_subnets=subnets, allowed_hosts="recipes.lan")
 
 
 def test_the_error_names_the_bad_entry():
     with pytest.raises(ValidationError, match="'fd00::/8'"):
-        Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24 fd00::/8")
+        Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24 fd00::/8", allowed_hosts="recipes.lan")
 
 
 def test_a_valid_list_starts():
-    assert Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24 10.0.0.5").auth_enabled is False
+    assert Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24 10.0.0.5", allowed_hosts="recipes.lan").auth_enabled is False
+
+
+@pytest.mark.parametrize("hosts", ["", "  ", "*", "recipes.lan *"])
+def test_login_free_mode_refuses_a_missing_or_wildcard_host_list(hosts: str):
+    with pytest.raises(ValidationError, match="RECIPES_ALLOWED_HOSTS"):
+        Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24", allowed_hosts=hosts)
+
+
+def test_trusted_hosts_add_localhost_or_allow_any_when_unset():
+    assert Settings(allowed_hosts="recipes.lan 192.168.1.10").trusted_hosts == ["recipes.lan", "192.168.1.10", "localhost"]
+    assert Settings().trusted_hosts == ["*"]
 
 
 def test_login_mode_ignores_the_list():

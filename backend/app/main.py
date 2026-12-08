@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.auth import get_current_user
 from app.config import get_settings
@@ -49,6 +50,10 @@ async def reject_cross_site_writes(request: Request, call_next):
     if request.method not in SAFE_METHODS and request.headers.get("sec-fetch-site") == "cross-site":
         return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, content={"detail": "Cross-site request refused"})
     return await call_next(request)
+
+
+# Outermost, so an unknown Host is refused before anything else runs.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
 
 
 # Duplicate names, deleting a row that is still referenced, and references to

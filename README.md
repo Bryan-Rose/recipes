@@ -112,10 +112,11 @@ a private address (Caddy on the host or in Docker), so keep a proxy in front: wi
 `RECIPES_BIND=0.0.0.0`, clients on the LAN could set that header themselves.
 
 **Without logins.** For a household on its own network, logins can be switched off.
-Set both in `.env`, then `docker compose up -d`:
+Set these in `.env`, then `docker compose up -d`:
 
 ```
 RECIPES_ALLOWED_SUBNETS=192.168.1.0/24   # your LAN; IPv4 addresses or CIDRs, space-separated
+RECIPES_ALLOWED_HOSTS=recipes.example.com   # every name or address you open the app by, space-separated
 RECIPES_AUTH_ENABLED=false
 ```
 
@@ -132,6 +133,12 @@ RECIPES_AUTH_ENABLED=false
 - **Never list Docker's ranges** (`172.16.0.0/12`, or whatever your Docker networks
   use). Traffic that Docker's userland proxy forwards, such as IPv6, appears to come
   from the bridge gateway in those ranges, so listing them lets everyone in.
+- **Only the listed host names are answered.** Any other `Host` gets 400 from the
+  backend. Without it, a website could use DNS rebinding to point its own name at
+  your server and act through a LAN visitor's browser. List every name you use, and
+  the LAN address too if you open the app by it (`192.168.1.10`, no port). The
+  backend refuses to start in this mode without the list or with `*` in it. You can
+  set it with logins on too.
 - **Use split DNS.** Have your LAN's DNS resolve the app's name to the server's LAN
   address. Otherwise LAN clients reach it through the router's public address
   (hairpin NAT), and Caddy may see the router or the public address instead of the
