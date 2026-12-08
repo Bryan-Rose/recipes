@@ -119,6 +119,21 @@ test('adding an ingredient someone else just created says it already exists', as
   await expect(page.getByText(/constraint failed/)).toBeHidden()
 })
 
+test('typing the plural of an ingredient picks it instead of adding a new one', async ({ page, baseURL }) => {
+  const berry = `${unique()} berry`
+  const api = await apiAs(baseURL!, COOK)
+  expect((await api.post('/api/ingredients/', { data: { name: berry } })).status()).toBe(201)
+  await api.dispose()
+
+  await page.getByRole('link', { name: 'New recipe', exact: true }).click()
+  await page.getByRole('button', { name: '+ Add ingredient' }).click()
+  await page.getByLabel('Ingredient', { exact: true }).fill(berry.replace(/y$/, 'ies'))
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([berry])
+  await page.keyboard.press('Enter')
+
+  await expect(page.getByLabel('Ingredient', { exact: true })).toHaveValue(berry)
+})
+
 test('an amount typed while a new ingredient saves is kept', async ({ page }) => {
   const ingredient = `celeriac-${unique()}`
   let release!: () => void
