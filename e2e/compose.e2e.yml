@@ -15,6 +15,8 @@ services:
       RECIPES_IMPORT_FETCH_PRIVATE: "true"
       # `make e2e` recreates the backend with this false for the @no-login tests.
       RECIPES_AUTH_ENABLED: ${RECIPES_E2E_AUTH_ENABLED:-true}
+      # The name the tests reach the app by (playwright.config.ts). network.spec.ts checks another is refused.
+      RECIPES_ALLOWED_HOSTS: frontend
       RECIPES_ALLOWED_SUBNETS: &allowed-subnets "198.18.0.0/16 203.0.113.0/24 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
     volumes: !override
       - type: tmpfs

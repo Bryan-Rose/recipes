@@ -28,11 +28,14 @@ class Settings(BaseSettings):
     # Set true when served over HTTPS.
     cookie_secure: bool = False
     password_login_enabled: bool = True
-    # False: no logins, every request acts as the "household" user. Needs allowed_subnets.
+    # False: no logins, every request acts as the "household" user. Needs allowed_subnets and allowed_hosts.
     auth_enabled: bool = True
     # Space-separated IPv4 addresses or CIDRs. nginx (frontend container) enforces it;
     # the backend only checks it's set and valid before running without logins.
     allowed_subnets: str = ""
+    # Space-separated host names the backend answers (Host header; *.example.com works), so a
+    # DNS-rebinding page can't reach it through its own name. Unset answers any. Required without logins.
+    allowed_hosts: str = ""
 
     oidc_issuer: str | None = None
     oidc_client_id: str | None = None
@@ -58,7 +61,16 @@ class Settings(BaseSettings):
     def _login_free_needs_subnets(self) -> Settings:
         if not self.auth_enabled:
             check_allowed_subnets(self.allowed_subnets)
+            hosts = self.allowed_hosts.split()
+            if not hosts or "*" in hosts:
+                raise ValueError("RECIPES_AUTH_ENABLED=false needs RECIPES_ALLOWED_HOSTS (the names the app is reached by)")
         return self
+
+    @property
+    def trusted_hosts(self) -> list[str]:
+        # localhost: the container's own healthcheck. A rebinding page can't send it as its Host.
+        hosts = self.allowed_hosts.split()
+        return [*hosts, "localhost"] if hosts else ["*"]
 
     @property
     def import_enabled(self) -> bool:
