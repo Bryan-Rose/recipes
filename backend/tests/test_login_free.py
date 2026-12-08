@@ -30,10 +30,21 @@ def test_a_valid_list_starts():
     assert Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24 10.0.0.5", allowed_hosts="recipes.lan").auth_enabled is False
 
 
-@pytest.mark.parametrize("hosts", ["", "  ", "*", "recipes.lan *"])
+@pytest.mark.parametrize("hosts", ["", "  ", "*", "recipes.lan *", "*.duckdns.org", "recipes.lan *.example.com"])
 def test_login_free_mode_refuses_a_missing_or_wildcard_host_list(hosts: str):
     with pytest.raises(ValidationError, match="RECIPES_ALLOWED_HOSTS"):
         Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24", allowed_hosts=hosts)
+
+
+def test_login_mode_allows_a_wildcard():
+    assert Settings(allowed_hosts="*.example.com").trusted_hosts == ["*.example.com", "localhost"]
+
+
+def test_settings_ignore_dotenv_under_tests(tmp_path, monkeypatch: pytest.MonkeyPatch):
+    # backend/conftest.py: a developer's .env must not reach the suite.
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("RECIPES_ALLOWED_HOSTS=recipes.lan\n")
+    assert Settings().allowed_hosts == ""
 
 
 def test_trusted_hosts_add_localhost_or_allow_any_when_unset():

@@ -85,6 +85,19 @@ The backend SHALL refuse to start in login-free mode when `RECIPES_ALLOWED_SUBNE
 - **WHEN** the backend starts
 - **THEN** it starts and serves requests as the household user
 
+### Requirement: Login-free mode needs a host list
+The backend SHALL refuse to start in login-free mode when `RECIPES_ALLOWED_HOSTS` is unset, blank, or holds any entry containing `*`, and SHALL say which setting is wrong.
+
+#### Scenario: No host list
+- **GIVEN** `RECIPES_AUTH_ENABLED=false` and `RECIPES_ALLOWED_HOSTS` unset or blank
+- **WHEN** the backend starts
+- **THEN** it exits with an error naming `RECIPES_ALLOWED_HOSTS`
+
+#### Scenario: Wildcard entry
+- **GIVEN** `RECIPES_AUTH_ENABLED=false` and `RECIPES_ALLOWED_HOSTS` containing `*` or `*.duckdns.org`
+- **WHEN** the backend starts
+- **THEN** it exits with an error naming the entry
+
 ### Requirement: The API reports the active mode
 `GET /auth/config` SHALL include `auth_enabled`, true in login mode and false in login-free mode, and SHALL stay reachable without a session.
 

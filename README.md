@@ -137,7 +137,8 @@ RECIPES_AUTH_ENABLED=false
   backend. Without it, a website could use DNS rebinding to point its own name at
   your server and act through a LAN visitor's browser. List every name you use, and
   the LAN address too if you open the app by it (`192.168.1.10`, no port). The
-  backend refuses to start in this mode without the list or with `*` in it. You can
+  backend refuses to start in this mode without the list or with a wildcard
+  (`*`, `*.example.com`) in it, since anyone may own a name under a shared domain. You can
   set it with logins on too.
 - **Use split DNS.** Have your LAN's DNS resolve the app's name to the server's LAN
   address. Otherwise LAN clients reach it through the router's public address
