@@ -38,7 +38,11 @@ changed or left out to notes, so nothing is lost.
 - author: the person the recipe is by, when it names one ("By Ana Roux" is "Ana Roux"); otherwise null. Spell it \
 as listed when it's one of the existing authors.
 - tags: names from the existing tags that fit this recipe, spelled exactly as listed, or none. Never make up a tag.
-- notes: any other useful text from the recipe (tips, storage, variations), then the lines above. null if none.
+- notes: only text that changes how the recipe is made or served: tips, substitutions, make-ahead and storage, \
+variations, serving suggestions, doneness cues. Leave out background, stories, the author's anecdotes, history and \
+why they love it, whether from a cookbook headnote or a blog post. Keep "Use day-old rice so it fries without \
+clumping", "Keeps 3 days in the fridge", "Swap the pork for firm tofu"; drop "My grandmother made this every \
+Sunday", "This dish dates back to the Ming dynasty". Then the lines above. null if none.
 - Photos are pages of one recipe, in order. Ignore page numbers, running heads and anything that isn't this recipe. \
 If a page shows more than one recipe, take the one that continues across the photos (or the most complete one), and \
 say in notes which you took. Where the print is unreadable, leave a gap and say so in notes.
