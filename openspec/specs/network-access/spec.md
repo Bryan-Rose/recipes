@@ -52,3 +52,16 @@ The frontend container SHALL refuse to start when any entry in `RECIPES_ALLOWED_
 - **GIVEN** `RECIPES_ALLOWED_SUBNETS="fd00::/8"`
 - **WHEN** the frontend container starts
 - **THEN** it exits with an error naming `fd00::/8`
+
+### Requirement: Only listed host names are answered
+When `RECIPES_ALLOWED_HOSTS` is set to a space-separated list of host names, the backend SHALL answer a request only when its `Host` (without port) is in the list or is `localhost`, and SHALL answer every other request with 400. When it is unset or blank, the backend SHALL answer every host.
+
+#### Scenario: DNS-rebinding request
+- **GIVEN** `RECIPES_ALLOWED_HOSTS="recipes.lan"`
+- **WHEN** a request to `/api/auth/config` arrives with `Host: attacker.example`
+- **THEN** the response is 400
+
+#### Scenario: Listed name
+- **GIVEN** `RECIPES_ALLOWED_HOSTS="recipes.lan"`
+- **WHEN** a request to `/api/auth/config` arrives with `Host: recipes.lan:8080`
+- **THEN** the response is 200

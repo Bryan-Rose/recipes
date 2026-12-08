@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     # Space-separated IPv4 addresses or CIDRs. nginx (frontend container) enforces it;
     # the backend only checks it's set and valid before running without logins.
     allowed_subnets: str = ""
-    # Space-separated host names the backend answers (Host header; *.example.com works), so a
-    # DNS-rebinding page can't reach it through its own name. Unset answers any. Required without logins.
+    # Space-separated host names the backend answers (Host header; *.example.com works with logins), so a
+    # DNS-rebinding page can't reach it through its own name. Unset answers any. Required without logins, no wildcards.
     allowed_hosts: str = ""
 
     oidc_issuer: str | None = None
@@ -62,8 +62,12 @@ class Settings(BaseSettings):
         if not self.auth_enabled:
             check_allowed_subnets(self.allowed_subnets)
             hosts = self.allowed_hosts.split()
-            if not hosts or "*" in hosts:
+            if not hosts:
                 raise ValueError("RECIPES_AUTH_ENABLED=false needs RECIPES_ALLOWED_HOSTS (the names the app is reached by)")
+            # A wildcard admits names anyone may register under it (dynamic DNS), which rebinding can use.
+            for host in hosts:
+                if "*" in host:
+                    raise ValueError(f"RECIPES_ALLOWED_HOSTS: {host!r}: wildcards aren't allowed without logins")
         return self
 
     @property
