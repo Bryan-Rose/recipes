@@ -150,6 +150,12 @@ describe('matchName', () => {
     expect(matchName(rows, 'leek')).toBeUndefined()
   })
 
+  it('never takes a kind or variety for its plain name', () => {
+    const flours = [{ id: 1, name: 'flour' }, { id: 2, name: 'bread flour' }, ...rows]
+    expect(matchName(flours, 'all-purpose flour')).toBeUndefined()
+    expect(matchName(flours, 'yellow onion')).toBeUndefined()
+  })
+
   it('prefers an exact name over a plural one', () => {
     expect(matchName([{ id: 1, name: 'greens' }, { id: 2, name: 'green' }], 'green')?.id).toBe(2)
   })

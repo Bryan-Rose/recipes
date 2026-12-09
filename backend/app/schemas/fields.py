@@ -110,6 +110,7 @@ def _jpeg(value: str) -> str:
 
 
 # The Claude API takes images up to 5 MB; capping the base64 text at 5 MB keeps each decoded
-# photo under 3.75 MB. The browser sends ~1600px JPEGs, well under that.
+# photo under 3.75 MB. The browser sends JPEGs of at most 3.75 MP (import photos) or 1600px
+# (recipe images), well under that.
 JpegBase64 = Annotated[str, Field(max_length=5_000_000), AfterValidator(_jpeg)]
 """A JPEG from the browser's toJpeg, base64 without the data: prefix: an import photo or a recipe image."""

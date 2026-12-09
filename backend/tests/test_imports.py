@@ -111,6 +111,15 @@ def test_prompt_keeps_notes_to_cooking_and_serving(client: TestClient, fake_api:
     assert "Then the lines above" in system
 
 
+def test_prompt_reuses_names_only_for_the_same_thing(client: TestClient, fake_api: FakeApi):
+    client.post("/imports/text", json={"text": "Pancakes"})
+    system = " ".join(fake_api.requests[0]["system"].split())
+    assert "only when it's the same thing written another way" in system
+    assert '"all-purpose flour" is neither "flour" nor "bread flour", "yellow onion" isn\'t "onion"' in system
+    assert "The same goes for measurements and preparations" in system
+    assert "means the same thing" not in system  # the old, loose rule that mapped near misses
+
+
 def test_model_comes_from_settings(client: TestClient, fake_api: FakeApi, imports_dir: Path):
     fastapi_app.dependency_overrides[get_settings] = lambda: Settings(import_model="claude-haiku-5-5", imports_dir=imports_dir)
     client.post("/imports/text", json={"text": "Pancakes"})
