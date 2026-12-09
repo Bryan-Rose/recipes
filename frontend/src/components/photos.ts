@@ -1,11 +1,17 @@
 import type { ImageUpload } from '../api/types'
 
-// The longest side Claude gets; enough to read cookbook print, and keeps each upload well under 1 MB.
+// A recipe image's longest side.
 const MAX_SIDE = 1600
 const THUMB_SIDE = 400
+// The most Claude reads of an import photo (2576px long edge, 3.75 MP); more would only be scaled down by the API.
+const IMPORT_SIDE = 2576
+const MAX_PIXELS = 3_750_000
 
-/** A photo as a base64 JPEG (no data: prefix), scaled down to `maxSide`. Rejects images the browser can't decode. */
-export async function toJpeg(file: Blob, maxSide = MAX_SIDE): Promise<string> {
+/**
+ * A photo as a base64 JPEG (no data: prefix), scaled down to `maxSide` and at most 3.75 MP: an import photo at the
+ * full size Claude reads, for small print. Rejects images the browser can't decode.
+ */
+export async function toJpeg(file: Blob, maxSide = IMPORT_SIDE): Promise<string> {
   const [jpeg] = await toJpegs(file, [maxSide])
   return jpeg
 }
@@ -21,7 +27,11 @@ async function toJpegs(file: Blob, maxSides: number[]): Promise<string[]> {
   const bitmap = await createImageBitmap(file)
   try {
     return maxSides.map((maxSide) => {
-      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+      const scale = Math.min(
+        1,
+        maxSide / Math.max(bitmap.width, bitmap.height),
+        Math.sqrt(MAX_PIXELS / (bitmap.width * bitmap.height)),
+      )
       const canvas = document.createElement('canvas')
       canvas.width = Math.round(bitmap.width * scale)
       canvas.height = Math.round(bitmap.height * scale)
