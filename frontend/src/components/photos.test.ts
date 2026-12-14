@@ -1,9 +1,24 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { base64Blob, toImageUpload } from './photos'
+import { base64Blob, toImageUpload, toJpeg } from './photos'
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+test.each([
+  ['a wide photo to 2576px', 4000, 1000, '2576x644'],
+  ['a page photo to 3.75 MP', 3024, 4032, '1677x2236'],
+  ['a small photo not at all', 1200, 900, '1200x900'],
+])('toJpeg scales %s', async (_, width, height, size) => {
+  vi.stubGlobal('createImageBitmap', async () => ({ width, height, close: vi.fn() }))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    drawImage: vi.fn(),
+  } as unknown as CanvasRenderingContext2D)
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
+    return `data:image/jpeg;base64,${this.width}x${this.height}`
+  })
+  expect(await toJpeg(new Blob())).toBe(size)
 })
 
 test('toImageUpload decodes the photo once and draws it at both sizes', async () => {

@@ -30,9 +30,13 @@ amount 1/1 and the measurement "to taste".
 ingredients aren't grouped. Give every line under a heading the same group, and keep the recipe's line order.
   - note is anything else the line says that the fields above can't: a range ("1-2 cups": use the larger amount \
 and note "1-2 cups"), "optional", "plus more to serve", "about", "at room temperature". null if none.
-  - Reuse a name from the existing lists below whenever one means the same thing ("tbsp" is "tablespoon", \
-"yellow onion" may be "onion" if that's all there is), spelled exactly as listed. Otherwise use a short, lowercase, \
-singular name.
+  - ingredient is what you'd buy, named as the recipe names it: "all-purpose flour", "yellow onion", "kosher salt", \
+"unsalted butter", "whole milk". Sizes ("large"), freshness and temperature aren't part of it; they go in note.
+  - Reuse a name from the existing lists below only when it's the same thing written another way: case, plural, \
+spelling or abbreviation ("tbsp" is "tablespoon", "eggs" is "egg"), spelled exactly as listed. A word that names a \
+kind, variety, cut or form makes a different name, never a near match: "all-purpose flour" is neither "flour" nor \
+"bread flour", "yellow onion" isn't "onion", "finely diced" isn't "finely chopped". The same goes for measurements \
+and preparations. A new name is fine; the user reviews it before it's added. Write it short, lowercase and singular.
 - The app can't store amounts it can't express exactly. Make the nearest fit, and add one line per thing you \
 changed or left out to notes, so nothing is lost.
 - author: the person the recipe is by, when it names one ("By Ana Roux" is "Ana Roux"); otherwise null. Spell it \
