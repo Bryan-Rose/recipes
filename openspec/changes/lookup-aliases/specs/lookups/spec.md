@@ -69,7 +69,7 @@ alias, or creating or renaming a row to a name that matches an existing alias, S
 - **THEN** the request is refused and nothing changes
 
 ### Requirement: No single-letter aliases
-An alias SHALL have at least two letters. Matching ignores case, so a one-letter alias such as "t" would also match "T",
+An alias SHALL have at least two letters once spaces and hyphens are set aside, as names are compared. Matching ignores case, so a one-letter alias such as "t" would also match "T",
 which means a different unit. A merge SHALL succeed without adding a one-letter alias, and the review screen SHALL NOT
 offer the "Always match" box for a one-letter imported name.
 
@@ -85,6 +85,10 @@ offer the "Always match" box for a one-letter imported name.
 
 #### Scenario: A one-letter alias sent with a recipe
 - **WHEN** a recipe is saved with the alias "T" for a measurement
+- **THEN** the request is refused and neither the recipe nor the alias is saved
+
+#### Scenario: A padded one-letter alias
+- **WHEN** a recipe is saved with the alias "t " or "-t" for a measurement
 - **THEN** the request is refused and neither the recipe nor the alias is saved
 
 ### Requirement: Pickers show alias matches

@@ -38,8 +38,8 @@ Rows have no stored key, so the check runs on write:
 - creating or renaming a row refuses a name whose key equals an alias key of that kind;
 - adding an alias refuses a key equal to any row name's key of that kind.
 
-Both answer 409 like other conflicts. A one-letter alias is refused outright, as a 422 from the request schema on
-`POST /recipes` (a minimum length of 2). Merge and the seed skip one-letter names. Matching ignores case, so "t" would
+Both answer 409 like other conflicts. An alias whose key has fewer than two letters is refused outright, checked on
+the key rather than the raw text so that `"t "` or `"-t"` can't slip through: a 422 on `POST /recipes`. Merge and the seed skip one-letter names. Matching ignores case, so "t" would
 also catch "T", and the two mean different units. Two rows whose names share a key may still exist (see `import-matching-in-code`,
 Non-Goals). An alias can't be added for either, so matching stays unambiguous.
 
@@ -77,7 +77,8 @@ the user can merge that row too. Tags merge as today, with no aliases.
   alias is labelled "green onion (scallion)".
 - **Review screen:** an ingredient row keeps the imported names separately from `pending`, because picking a row clears
   `pending` today. When a field's imported name differs from the picked row and the pick replaced a pending name, the
-  "Always match" box shows, and a ticked box fills `aliases` on save. The same applies beside a pending author.
+  "Always match" box shows, unless the imported name's key has fewer than two letters (decision 2). A ticked box fills
+  `aliases` on save. The same applies beside a pending author.
 
 ### 7. Starter aliases
 

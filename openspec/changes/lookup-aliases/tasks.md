@@ -8,7 +8,7 @@
 ## 2. Matching and conflicts
 
 - [ ] 2.1 Make `match` check aliases after names, and add alias cases to `frontend/src/test/name-matching.json`; verify the pytest over the shared cases passes and fails when the alias step is removed, then restore
-- [ ] 2.2 Refuse creating or renaming a row to a name whose key is an alias key, and adding an alias whose key is a row name's key (409); refuse one-letter aliases (422 on `POST /recipes`); verify with backend tests for each kind
+- [ ] 2.2 Refuse creating or renaming a row to a name whose key is an alias key, and adding an alias whose key is a row name's key (409); refuse aliases whose key has fewer than two letters, including padded ones like "t " and "-t" (422 on `POST /recipes`); verify with backend tests for each kind
 - [ ] 2.3 Note beside `name_key` that a rule change needs a migration recomputing alias keys; verify the comment is there
 
 ## 3. API
