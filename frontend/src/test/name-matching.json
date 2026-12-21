@@ -1,0 +1,30 @@
+{
+  "description": "Name-matching cases shared by the backend (app/services/matching.py) and the pickers (components/drafts.ts). Each case: a name, the stored names in age order (oldest first), and the stored name it matches or null.",
+  "cases": [
+    { "name": " kosher salt ", "stored": ["Kosher Salt"], "matches": "Kosher Salt" },
+    { "name": "all purpose flour", "stored": ["all-purpose flour"], "matches": "all-purpose flour" },
+    { "name": "all-purpose flour", "stored": ["all purpose flour"], "matches": "all purpose flour" },
+    { "name": "jalapeno", "stored": ["jalapeño"], "matches": "jalapeño" },
+    { "name": "Jalapeños", "stored": ["jalapeno"], "matches": "jalapeno" },
+    { "name": "crème fraîche", "stored": ["creme fraiche"], "matches": "creme fraiche" },
+    { "name": "tomatoes", "stored": ["tomato"], "matches": "tomato" },
+    { "name": "berries", "stored": ["berry"], "matches": "berry" },
+    { "name": "onions", "stored": ["onion"], "matches": "onion" },
+    { "name": "Yellow Onions", "stored": ["yellow onion"], "matches": "yellow onion" },
+    { "name": "cups", "stored": ["cup"], "matches": "cup" },
+    { "name": "peaches", "stored": ["peach"], "matches": "peach" },
+    { "name": "boxes", "stored": ["box"], "matches": "box" },
+    { "name": "glass", "stored": ["glass"], "matches": "glass" },
+    { "name": "glasses", "stored": ["glass"], "matches": "glass" },
+    { "name": "salt, kosher", "stored": ["kosher salt"], "matches": null },
+    { "name": "salt kosher", "stored": ["kosher salt"], "matches": null },
+    { "name": "yellow onion", "stored": ["onion"], "matches": null },
+    { "name": "bread flour", "stored": ["flour"], "matches": null },
+    { "name": "flour", "stored": ["all-purpose flour", "bread flour"], "matches": null },
+    { "name": "allpurpose flour", "stored": ["all-purpose flour"], "matches": null },
+    { "name": "leek", "stored": ["onion"], "matches": null },
+    { "name": "All Purpose Flour", "stored": ["all-purpose flour", "all purpose flour"], "matches": "all purpose flour" },
+    { "name": "all purpose flours", "stored": ["all-purpose flour", "all purpose flour"], "matches": "all-purpose flour" },
+    { "name": "green", "stored": ["greens", "green"], "matches": "green" }
+  ]
+}

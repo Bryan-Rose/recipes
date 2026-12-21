@@ -89,7 +89,7 @@ def _run(
         )
     if draft is None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Couldn't read a recipe from that")
-    return RecipeImport(**draft.model_dump(), usage=usage, import_id=row.id)
+    return RecipeImport(**imports_service.matched(db, draft), usage=usage, import_id=row.id)
 
 
 @router.get("/", response_model=list[ImportRead])
@@ -148,7 +148,7 @@ def import_text(
     db: Session = Depends(get_db),
 ):
     original = [body.text.encode()]
-    return _run(user, db, settings, "text", original, lambda: imports_service.parse_text(client, settings.import_model, db, body.text))
+    return _run(user, db, settings, "text", original, lambda: imports_service.parse_text(client, settings.import_model, body.text))
 
 
 @router.post("/photos", response_model=RecipeImport)
@@ -160,9 +160,7 @@ def import_photos(
     db: Session = Depends(get_db),
 ):
     original = [base64.b64decode(photo) for photo in body.photos]
-    return _run(
-        user, db, settings, "photos", original, lambda: imports_service.parse_photos(client, settings.import_model, db, body.photos)
-    )
+    return _run(user, db, settings, "photos", original, lambda: imports_service.parse_photos(client, settings.import_model, body.photos))
 
 
 def get_fetch_transport() -> httpx2.BaseTransport | None:  # pragma: no cover — tests always swap in a mock
@@ -190,9 +188,7 @@ def import_url(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Couldn't read a recipe from that")
     # The page as decoded (UTF-8 from here on), before the recipe was picked out of it.
     original = [html.encode()]
-    result = _run(
-        user, db, settings, "url", original, lambda: imports_service.parse_text(client, settings.import_model, db, text), page_url
-    )
+    result = _run(user, db, settings, "url", original, lambda: imports_service.parse_text(client, settings.import_model, text), page_url)
     # Only after a draft: no picture is worth fetching for a failed parse.
     if image_url := fetch.page_image(html, page_url):
         try:

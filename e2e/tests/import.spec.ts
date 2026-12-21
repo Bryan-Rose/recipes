@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 
-import { COOK, apiAs, expectLoaded, signIn, test, unique } from './helpers'
+import { COOK, apiAs, choose, expectLoaded, signIn, test, unique } from './helpers'
 
 // The e2e stack points the backend at e2e/mock-anthropic, which reads the pasted
 // text line by line: name, measurement, ingredient, then one step per line.
@@ -37,25 +37,32 @@ test('import a pasted recipe, review it, and save with new lookups', async ({ pa
   await expect(page.getByText('Imported by the mock.')).toBeVisible()
 })
 
-test('an import keeps its group, line note, existing tags and author in their own fields', async ({ page, baseURL }) => {
+test('an import keeps its group, line note and author, matches another spelling, and is tagged by hand', async ({ page, baseURL }) => {
   const id = unique()
   const name = `Grouped Soup ${id}`
   const tag = `soups-${id}`
   const author = `Ana Roux ${id}`
+  const stored = `crème-fraîche ${id}`
   const api = await apiAs(baseURL!, COOK)
   expect((await api.post('/api/tags/', { data: { name: tag } })).status()).toBe(201)
+  expect((await api.post('/api/ingredients/', { data: { name: stored } })).status()).toBe(201)
   await api.dispose()
 
   await page.goto('/')
   await signIn(page, COOK)
   await page.getByRole('link', { name: 'Import', exact: true }).click()
-  const lines = [name, 'cup', `stock-${id}`, `@author ${author}`, `@tag ${tag}`, `@tag made-up-${id}`, '@group Broth', '@note 1-2 cups', 'Simmer.']
+  // Without the accents or the hyphen, the server still matches the stored ingredient.
+  const lines = [name, 'cup', `creme fraiche ${id}`, `@author ${author}`, '@group Broth', '@note 1-2 cups', 'Simmer.']
   await page.getByLabel('Recipe text').fill(lines.join('\n'))
   await page.getByRole('button', { name: 'Read recipe' }).click()
 
   await expect(page.getByRole('heading', { name: 'Review import' })).toBeVisible()
   await expect(page.getByText(`New: “${author}”, added when you save.`)).toBeVisible()
-  // Only the existing tag is picked; the made-up one is dropped, not created.
+  await expect(page.getByText(/New: “creme fraiche/)).toHaveCount(0)
+  await expect(page.getByLabel('Ingredient', { exact: true })).toHaveValue(stored)
+  // An import never tags; the user picks them.
+  await expect(page.getByRole('list', { name: 'Tags' })).toHaveCount(0)
+  await choose(page.getByLabel('Tag', { exact: true }), tag)
   await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText([`${tag}×`])
   await expect(page.getByLabel('Group')).toHaveValue('Broth')
   await expect(page.getByLabel('Note', { exact: true })).toHaveValue('1-2 cups')
@@ -63,7 +70,7 @@ test('an import keeps its group, line note, existing tags and author in their ow
 
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Broth', level: 3 })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Broth' }).getByRole('listitem')).toHaveText([`1 ½ cups stock-${id} (1-2 cups)`])
+  await expect(page.getByRole('list', { name: 'Broth' }).getByRole('listitem')).toHaveText([`1 ½ cups ${stored} (1-2 cups)`])
   await expect(page.getByRole('list', { name: 'Tags' })).toContainText(tag)
 
   await page.getByRole('link', { name: author }).click()

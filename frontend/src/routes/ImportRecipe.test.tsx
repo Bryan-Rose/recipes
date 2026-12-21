@@ -30,10 +30,17 @@ const draft: RecipeImport = {
   inactive_cook_time: 30,
   notes: 'Range 2-3 leeks: used 3.',
   author: null,
-  tags: [],
+  author_id: null,
   ingredients: [
-    { amount_numerator: 3, amount_denominator: 1, measurement: 'whole', ingredient: 'leek', preparation: 'sliced', group: null, note: null },
-    { amount_numerator: 1, amount_denominator: 2, measurement: 'Cup', ingredient: 'leek', preparation: null, group: null, note: null },
+    {
+      ...{ amount_numerator: 3, amount_denominator: 1, measurement: 'whole', ingredient: 'leek', preparation: 'sliced', group: null, note: null },
+      ...{ ingredient_id: null, measurement_id: null, preparation_id: null },
+    },
+    {
+      ...{ amount_numerator: 1, amount_denominator: 2, measurement: 'Cups', ingredient: 'leek', preparation: null, group: null, note: null },
+      // The server matched "Cups" to the measurement "cup".
+      ...{ ingredient_id: null, measurement_id: 2, preparation_id: null },
+    },
   ],
   requirements: ['Large pot'],
   steps: ['Sweat the leeks.', 'Simmer.'],
@@ -136,14 +143,13 @@ it('reviews the draft beside the source and creates new lookups once on save', a
   expect(await screen.findByText(/Couldn.t load this recipe/)).toBeInTheDocument()
 })
 
-it('saves the imported groups, notes, existing tags and a new author', async () => {
+it('saves the imported groups, notes and a new author, with tags only as picked', async () => {
   let saved: RecipeCreate | undefined
   const authors: string[] = []
   const withFields: RecipeImport = {
     ...draft,
     author: 'Ana Roux',
-    tags: ['soup', 'made-up'],
-    ingredients: [{ ...draft.ingredients[1], measurement: 'cup', ingredient: 'leek', group: 'Base', note: '2-3' }],
+    ingredients: [{ ...draft.ingredients[1], ingredient_id: 1, group: 'Base', note: '2-3' }],
   }
   server.use(
     http.get('/api/ingredients/', () => HttpResponse.json([{ id: 1, name: 'leek' }])),
@@ -163,6 +169,9 @@ it('saves the imported groups, notes, existing tags and a new author', async () 
   const user = await readRecipe()
 
   expect(await screen.findByText('New: “Ana Roux”, added when you save.', { exact: false })).toBeInTheDocument()
+  // An import never tags; the user does.
+  expect(screen.queryByRole('list', { name: 'Tags' })).not.toBeInTheDocument()
+  await choose(user, screen.getByLabelText('Tag'), 'Soup')
   expect(within(screen.getByRole('list', { name: 'Tags' })).getByText('Soup')).toBeInTheDocument()
   expect(screen.getByLabelText('Group')).toHaveValue('Base')
   expect(screen.getByLabelText('Note')).toHaveValue('2-3')
@@ -253,16 +262,6 @@ it('shows a failed parse and keeps the text', async () => {
 
   expect(await screen.findByText('The recipe reader isn’t responding; try again')).toBeInTheDocument()
   expect(screen.getByLabelText('Recipe text')).toHaveValue('Leek soup')
-})
-
-it('shows a lookup list that fails to load instead of spinning', async () => {
-  server.use(
-    http.post('/api/imports/text', () => HttpResponse.json(draft)),
-    http.get('/api/preparations/', () => HttpResponse.json({ detail: 'Database is down' }, { status: 500 })),
-  )
-  await readRecipe()
-
-  expect(await screen.findByText(/Couldn.t load lookups: Database is down/)).toBeInTheDocument()
 })
 
 it('says when the cost is unknown', async () => {

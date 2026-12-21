@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RecipeDraft } from '../api/types'
-import { emptyIngredient, fromImport, groupsOf, isComplete, isFilled, matchName, moveItem, singular, toLine } from './drafts'
+import { emptyIngredient, fromImport, groupsOf, isComplete, isFilled, matchName, moveItem, nameKey, toLine } from './drafts'
+import matching from '../test/name-matching.json'
 
 describe('isComplete', () => {
   const full = {
@@ -54,34 +55,27 @@ describe('fromImport', () => {
     inactive_cook_time: -5,
     notes: '  ',
     author: 'ana roux',
-    tags: ['Soup', 'made-up', 'soup'],
+    author_id: 4,
     ingredients: [
       {
         amount_numerator: 3,
         amount_denominator: 2,
-        measurement: 'Cup',
+        measurement: 'Cups',
         ingredient: 'shallot',
         preparation: ' ',
         group: 'Base',
         note: 'about',
+        ingredient_id: null,
+        measurement_id: 2,
+        preparation_id: null,
       },
     ],
     requirements: ['Pot'],
     steps: ['Simmer.'],
   }
-  const lists = {
-    ingredient: [{ id: 1, name: 'onion' }],
-    measurement: [{ id: 2, name: 'cup' }],
-    preparation: [],
-    author: [{ id: 4, name: 'Ana Roux' }],
-    tag: [
-      { id: 6, name: 'soup' },
-      { id: 5, name: 'dinner' },
-    ],
-  }
 
-  it('matches names case-insensitively and leaves the rest pending', () => {
-    const [row] = fromImport(draft, lists).ingredients
+  it("applies the server's ids and leaves each unmatched name pending", () => {
+    const [row] = fromImport(draft).ingredients
     expect(row).toEqual({
       ingredient_id: null,
       measurement_id: 2,
@@ -96,29 +90,22 @@ describe('fromImport', () => {
     expect(isComplete(row)).toBe(false)
   })
 
-  it('matches a plural draft name to an existing singular row', () => {
-    const [row] = fromImport({ ...draft, ingredients: [{ ...draft.ingredients[0], ingredient: 'Onions' }] }, lists).ingredients
-    expect(row).toMatchObject({ ingredient_id: 1, pending: {} })
+  it('blanks values the API would reject, and starts with no tags', () => {
+    const { scalars } = fromImport(draft)
+    expect(scalars).toMatchObject({ name: 'Soup', servings: null, active_cook_time: 15, inactive_cook_time: null, notes: null, tag_ids: [] })
   })
 
-  it('blanks values the API would reject', () => {
-    const { scalars } = fromImport(draft, lists)
-    expect(scalars).toMatchObject({ name: 'Soup', servings: null, active_cook_time: 15, inactive_cook_time: null, notes: null })
-  })
-
-  it('matches the author and existing tags by name, dropping made-up tags', () => {
-    const { scalars, pendingAuthor } = fromImport(draft, lists)
-    expect(scalars).toMatchObject({ author_id: 4, tag_ids: [6] })
-    expect(pendingAuthor).toBeUndefined()
-  })
-
-  it('leaves an unknown author pending, and no author as none', () => {
-    expect(fromImport({ ...draft, author: ' Pia Lund ' }, lists)).toMatchObject({ scalars: { author_id: null }, pendingAuthor: 'Pia Lund' })
-    expect(fromImport({ ...draft, author: null }, lists)).toMatchObject({ scalars: { author_id: null }, pendingAuthor: undefined })
+  it("takes the server's author, and leaves an unmatched one pending", () => {
+    expect(fromImport(draft)).toMatchObject({ scalars: { author_id: 4 }, pendingAuthor: undefined })
+    expect(fromImport({ ...draft, author: ' Pia Lund ', author_id: null })).toMatchObject({
+      scalars: { author_id: null },
+      pendingAuthor: 'Pia Lund',
+    })
+    expect(fromImport({ ...draft, author: null, author_id: null })).toMatchObject({ scalars: { author_id: null }, pendingAuthor: undefined })
   })
 })
 
-describe('singular', () => {
+describe('nameKey', () => {
   it.each([
     ['onions', 'onion'],
     ['Onion', 'onion'],
@@ -130,12 +117,25 @@ describe('singular', () => {
     ['glass', 'glass'],
     ['peas', 'pea'],
     ['gas', 'gas'],
+    ['All-Purpose Flour', 'all purpose flour'],
+    ['jalapeños', 'jalapeno'],
   ])('%s is %s', (name, expected) => {
-    expect(singular(name)).toBe(expected)
+    expect(nameKey(name)).toBe(expected)
   })
 })
 
 describe('matchName', () => {
+  // Shared with the backend's pytest, so the pickers and imports match names the same way.
+  it.each(matching.cases)('$name in $stored is $matches', ({ name, stored, matches }) => {
+    const rows = stored.map((stored, index) => ({ id: index + 1, name: stored }))
+    expect(matchName(rows, name)?.name ?? null).toBe(matches)
+  })
+
+  it('takes the oldest row when only the key matches, whatever the list order', () => {
+    const rows = [{ id: 7, name: 'all purpose flour' }, { id: 3, name: 'all-purpose flour' }]
+    expect(matchName(rows, 'all purpose flours')?.id).toBe(3)
+  })
+
   const rows = [
     { id: 1, name: 'onion' },
     { id: 2, name: 'Tomatoes' },

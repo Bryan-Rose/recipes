@@ -88,6 +88,21 @@ describe('Combobox', () => {
     expect(onCreate).not.toHaveBeenCalled()
   })
 
+  it('finds a name written with a space for a hyphen, or without its accents', async () => {
+    const onCreate = vi.fn()
+    const { user, box } = setup({ onCreate, list: [{ id: 1, name: 'all-purpose flour' }, { id: 2, name: 'jalapeño' }] })
+
+    await user.type(box, 'all purpose flour')
+    expect(names()).toEqual(['all-purpose flour'])
+    await user.keyboard('{Enter}')
+    expect(picked()).toBe('1')
+
+    await user.clear(box)
+    await user.type(box, 'jalapenos')
+    expect(names()).toEqual(['jalapeño'])
+    expect(onCreate).not.toHaveBeenCalled()
+  })
+
   it('puts the picked name back on Escape or leaving the field', async () => {
     const { user, box } = setup({ initial: 1 })
 

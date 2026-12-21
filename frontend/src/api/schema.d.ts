@@ -1171,26 +1171,6 @@ export interface components {
             /** Cost Usd */
             cost_usd: number | null;
         };
-        /** ImportedIngredient */
-        ImportedIngredient: {
-            /** Amount Numerator */
-            amount_numerator: number;
-            /**
-             * Amount Denominator
-             * @enum {integer}
-             */
-            amount_denominator: 1 | 2 | 3 | 4 | 8;
-            /** Measurement */
-            measurement: string;
-            /** Ingredient */
-            ingredient: string;
-            /** Preparation */
-            preparation: string | null;
-            /** Group */
-            group: string | null;
-            /** Note */
-            note: string | null;
-        };
         /** ImportedRecipeRef */
         ImportedRecipeRef: {
             /** Id */
@@ -1224,6 +1204,35 @@ export interface components {
              * Format: password
              */
             password: string;
+        };
+        /**
+         * MatchedIngredient
+         * @description An imported line with the existing rows its names match (app/services/matching.py); None for a new name.
+         */
+        MatchedIngredient: {
+            /** Amount Numerator */
+            amount_numerator: number;
+            /**
+             * Amount Denominator
+             * @enum {integer}
+             */
+            amount_denominator: 1 | 2 | 3 | 4 | 8;
+            /** Measurement */
+            measurement: string;
+            /** Ingredient */
+            ingredient: string;
+            /** Preparation */
+            preparation: string | null;
+            /** Group */
+            group: string | null;
+            /** Note */
+            note: string | null;
+            /** Ingredient Id */
+            ingredient_id: number | null;
+            /** Measurement Id */
+            measurement_id: number | null;
+            /** Preparation Id */
+            preparation_id: number | null;
         };
         /** MeasurementCreate */
         MeasurementCreate: {
@@ -1356,7 +1365,10 @@ export interface components {
             /** Import Id */
             import_id?: number | null;
         };
-        /** RecipeImport */
+        /**
+         * RecipeImport
+         * @description A draft for the review screen: its names matched to existing rows, an unmatched name left for the user to add.
+         */
         RecipeImport: {
             /** Name */
             name: string;
@@ -1370,10 +1382,10 @@ export interface components {
             notes: string | null;
             /** Author */
             author: string | null;
-            /** Tags */
-            tags: string[];
+            /** Author Id */
+            author_id: number | null;
             /** Ingredients */
-            ingredients: components["schemas"]["ImportedIngredient"][];
+            ingredients: components["schemas"]["MatchedIngredient"][];
             /** Requirements */
             requirements: string[];
             /** Steps */
