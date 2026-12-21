@@ -24,6 +24,26 @@ class RecipeIngredientCreate(BaseModel):
     note: Name | None = None
 
 
+class LineAliases(BaseModel):
+    """Imported names to remember as aliases of the rows the line picked: the review screen's "Always match" box."""
+
+    ingredient: Name | None = None
+    measurement: Name | None = None
+    preparation: Name | None = None
+
+
+class NewRecipeIngredient(RecipeIngredientCreate):
+    """A line of POST /recipes, which can also save aliases. The nested line routes take the plain schema."""
+
+    aliases: LineAliases | None = None
+
+    @model_validator(mode="after")
+    def _preparation_alias_needs_preparation(self) -> Self:
+        if self.aliases and self.aliases.preparation is not None and self.preparation_id is None:
+            raise ValueError("aliases.preparation requires a preparation_id")
+        return self
+
+
 class RecipeIngredientRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -131,10 +151,11 @@ class RecipeBase(BaseModel):
 class RecipeCreate(RecipeBase):
     steps: list[StepCreate] = []
     requirements: list[RequirementCreate] = []
-    recipe_ingredients: list[RecipeIngredientCreate] = []
+    recipe_ingredients: list[NewRecipeIngredient] = []
     tag_ids: list[DbId] = []
     image: ImageUpload | None = None
     import_id: DbId | None = None  # the RecipeImport.import_id this recipe was saved from
+    author_alias: Name | None = None  # an imported author's name to remember as an alias of author_id
 
     @model_validator(mode="after")
     def _page_needs_cookbook(self) -> Self:
@@ -142,6 +163,8 @@ class RecipeCreate(RecipeBase):
             raise ValueError("cookbook_page requires a cookbook_id")
         if self.author_id is not None and self.cookbook_id is not None:
             raise ValueError(AUTHOR_WITH_COOKBOOK)
+        if self.author_alias is not None and self.author_id is None:
+            raise ValueError("author_alias requires an author_id")
         return self
 
 

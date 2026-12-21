@@ -9,8 +9,8 @@ import { choose } from '../test/combobox'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 
-const julia = { id: 1, name: 'Julia Child' }
-const jacques = { id: 2, name: 'Jacques Pépin' }
+const julia = { id: 1, name: 'Julia Child', aliases: [] }
+const jacques = { id: 2, name: 'Jacques Pépin', aliases: [] }
 const mastering: Cookbook = { id: 5, name: 'Mastering', created_at: '2026-01-01T00:00:00', author: julia, recipe_count: 3, image: null }
 const empty: Cookbook = { ...mastering, id: 6, name: 'Empty Book', recipe_count: 0 }
 
@@ -33,7 +33,7 @@ function show(route: string) {
 
 describe('lookups', () => {
   it('is linked from the header and opens on ingredients', async () => {
-    server.use(http.get('/api/ingredients/', () => HttpResponse.json([{ id: 1, name: 'flour' }])))
+    server.use(http.get('/api/ingredients/', () => HttpResponse.json([{ id: 1, name: 'flour', aliases: [] }])))
     const user = userEvent.setup()
     show('/')
 
@@ -46,10 +46,10 @@ describe('lookups', () => {
   it('renames a row', async () => {
     let patched: unknown
     server.use(
-      http.get('/api/measurements/', () => HttpResponse.json([{ id: 3, name: 'tbps' }])),
+      http.get('/api/measurements/', () => HttpResponse.json([{ id: 3, name: 'tbps', aliases: [] }])),
       http.patch('/api/measurements/3', async ({ request }) => {
         patched = await request.json()
-        return HttpResponse.json({ id: 3, name: 'tbsp' })
+        return HttpResponse.json({ id: 3, name: 'tbsp', aliases: [] })
       }),
     )
     const user = userEvent.setup()
@@ -66,16 +66,40 @@ describe('lookups', () => {
     await waitFor(() => expect(row.queryByLabelText('Name')).not.toBeInTheDocument())
   })
 
+  it('lists aliases and removes one after asking', async () => {
+    const asked = mockConfirm(true)
+    let removed = false
+    const scallion = { id: 7, name: 'scallion' }
+    server.use(
+      http.get('/api/ingredients/', () =>
+        HttpResponse.json([{ id: 1, name: 'green onion', aliases: removed ? [] : [scallion, { id: 8, name: 'spring onion' }] }]),
+      ),
+      http.delete('/api/ingredients/1/aliases/7', () => {
+        removed = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const user = userEvent.setup()
+    show('/lookups/ingredients')
+
+    const aliases = within(await screen.findByRole('list', { name: 'Aliases of green onion' }))
+    expect(aliases.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['scallion×', 'spring onion×'])
+    await user.click(aliases.getByRole('button', { name: 'Remove alias “scallion”' }))
+
+    expect(asked).toHaveBeenCalledWith('Stop matching “scallion” to “green onion”? Recipes keep what they use.')
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Aliases of green onion' })).not.toBeInTheDocument())
+  })
+
   it('merges a duplicate into the row picked, after asking', async () => {
     const asked = mockConfirm(true)
     let merged = false
     server.use(
       http.get('/api/ingredients/', () =>
-        HttpResponse.json(merged ? [{ id: 1, name: 'onion' }] : [{ id: 1, name: 'onion' }, { id: 2, name: 'onions' }]),
+        HttpResponse.json(merged ? [{ id: 1, name: 'onion', aliases: [] }] : [{ id: 1, name: 'onion', aliases: [] }, { id: 2, name: 'onions', aliases: [] }]),
       ),
       http.post('/api/ingredients/2/merge/1', () => {
         merged = true
-        return HttpResponse.json({ id: 1, name: 'onion' })
+        return HttpResponse.json({ id: 1, name: 'onion', aliases: [] })
       }),
     )
     const user = userEvent.setup()
@@ -96,7 +120,7 @@ describe('lookups', () => {
 
   it('merges nothing when the question is cancelled', async () => {
     mockConfirm(false)
-    server.use(http.get('/api/ingredients/', () => HttpResponse.json([{ id: 1, name: 'onion' }, { id: 2, name: 'onions' }])))
+    server.use(http.get('/api/ingredients/', () => HttpResponse.json([{ id: 1, name: 'onion', aliases: [] }, { id: 2, name: 'onions', aliases: [] }])))
     const user = userEvent.setup()
     show('/lookups/ingredients')
 
@@ -129,7 +153,7 @@ describe('lookups', () => {
     mockConfirm(true)
     const detail = "Still in use, or refers to something that doesn't exist"
     server.use(
-      http.get('/api/ingredients/', () => HttpResponse.json([{ id: 1, name: 'onion' }, { id: 2, name: 'onions' }])),
+      http.get('/api/ingredients/', () => HttpResponse.json([{ id: 1, name: 'onion', aliases: [] }, { id: 2, name: 'onions', aliases: [] }])),
       http.post('/api/ingredients/2/merge/1', () => HttpResponse.json({ detail }, { status: 409 })),
     )
     const user = userEvent.setup()
@@ -145,7 +169,7 @@ describe('lookups', () => {
   })
 
   it('offers no merge for the only row', async () => {
-    server.use(http.get('/api/tags/', () => HttpResponse.json([{ id: 1, name: 'quick' }])))
+    server.use(http.get('/api/tags/', () => HttpResponse.json([{ id: 1, name: 'quick', aliases: [] }])))
     const user = userEvent.setup()
     show('/lookups/tags')
 
@@ -192,7 +216,7 @@ describe('lookups', () => {
     const confirm = mockConfirm(true)
     let deleted = false
     server.use(
-      http.get('/api/tags/', () => HttpResponse.json(deleted ? [] : [{ id: 4, name: 'weeknight' }])),
+      http.get('/api/tags/', () => HttpResponse.json(deleted ? [] : [{ id: 4, name: 'weeknight', aliases: [] }])),
       http.delete('/api/tags/4', () => {
         deleted = true
         return new HttpResponse(null, { status: 204 })
@@ -364,7 +388,7 @@ describe('lookups', () => {
   })
 
   it('adds a cookbook by a new author', async () => {
-    const newAuthor = { id: 9, name: 'Madhur Jaffrey' }
+    const newAuthor = { id: 9, name: 'Madhur Jaffrey', aliases: [] }
     let created = false
     let posted: unknown
     server.use(

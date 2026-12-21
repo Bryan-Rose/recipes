@@ -8,8 +8,8 @@ import type { Cookbook, Recipe, RecipeSummary } from '../api/types'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 
-const julia = { id: 1, name: 'Julia Child' }
-const jacques = { id: 2, name: 'Jacques Pépin' }
+const julia = { id: 1, name: 'Julia Child', aliases: [] }
+const jacques = { id: 2, name: 'Jacques Pépin', aliases: [] }
 const mastering: Cookbook = { id: 5, name: 'Mastering', created_at: '2026-01-01T00:00:00Z', author: julia, recipe_count: 3, image: null }
 const french: Cookbook = { id: 6, name: 'French Chef', created_at: '2026-01-01T00:00:00Z', author: julia, recipe_count: 0, image: null }
 const fast: Cookbook = { id: 7, name: 'Fast Food My Way', created_at: '2026-01-01T00:00:00Z', author: jacques, recipe_count: 0, image: null }
@@ -138,7 +138,7 @@ describe('browsing by cookbook', () => {
 
   it("lists an author's recipes that aren't in a cookbook", async () => {
     server.use(
-      http.get('/api/authors/', () => HttpResponse.json([{ id: 3, name: 'Ana Roux' }])),
+      http.get('/api/authors/', () => HttpResponse.json([{ id: 3, name: 'Ana Roux', aliases: [] }])),
       http.get('/api/recipes/', () =>
         HttpResponse.json([{ ...recipe(8, 'Shakshuka', null, null), author_id: 3 }, recipe(9, 'Toast', null, null)]),
       ),
@@ -150,7 +150,7 @@ describe('browsing by cookbook', () => {
   })
 
   it('says so for an author without cookbooks', async () => {
-    server.use(http.get('/api/authors/', () => HttpResponse.json([{ id: 3, name: 'Nobody' }])))
+    server.use(http.get('/api/authors/', () => HttpResponse.json([{ id: 3, name: 'Nobody', aliases: [] }])))
     renderWithProviders(<App />, { route: '/authors/3' })
     expect(await screen.findByText('No cookbooks by Nobody yet.')).toBeInTheDocument()
   })

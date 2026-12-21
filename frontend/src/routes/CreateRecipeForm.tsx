@@ -71,6 +71,8 @@ export function CreateRecipeForm({
 
   const [scalars, setScalars] = useState<RecipeScalars>(initial?.scalars ?? emptyScalars)
   const [pendingAuthor, setPendingAuthor] = useState(initial?.pendingAuthor)
+  // Ticked "Always match" for the imported author; a new pick unticks it.
+  const [rememberAuthor, setRememberAuthor] = useState(false)
   const [ingredients, setIngredients] = useState<Keyed<IngredientDraft>[]>(() => (initial?.ingredients ?? []).map(keyed))
   const [requirements, setRequirements] = useState<Keyed<string>[]>(() => (initial?.requirements ?? []).map(keyed))
   const [steps, setSteps] = useState<Keyed<string>[]>(() => (initial?.steps ?? []).map(keyed))
@@ -118,8 +120,9 @@ export function CreateRecipeForm({
     const resolve = async (kind: LookupKind, id: number | null, name: string | undefined) =>
       id ?? (name ? await idFor(kind, name) : null)
     return Promise.all(
-      rows.map(async ({ pending, ...row }) => ({
+      rows.map(async ({ pending, imported, remember, ...row }) => ({
         ...row,
+        aliases: aliasesOf(imported, remember),
         ingredient_id: await resolve('ingredient', row.ingredient_id, pending?.ingredient),
         measurement_id: await resolve('measurement', row.measurement_id, pending?.measurement),
         preparation_id: await resolve('preparation', row.preparation_id, pending?.preparation),
@@ -161,6 +164,8 @@ export function CreateRecipeForm({
     const body: RecipeCreate = {
       ...scalars,
       author_id: authorId,
+      // Only for an author picked in place of the imported one, so not with a cookbook.
+      author_alias: rememberAuthor && authorId !== null && scalars.cookbook_id === null ? initial?.pendingAuthor : undefined,
       name: scalars.name.trim(),
       image,
       import_id: importId,
@@ -200,7 +205,15 @@ export function CreateRecipeForm({
             value={scalars}
             onChange={setScalars}
             pendingAuthor={pendingAuthor}
-            onPickAuthor={() => setPendingAuthor(undefined)}
+            onPickAuthor={() => {
+              setPendingAuthor(undefined)
+              setRememberAuthor(false)
+            }}
+            authorAlias={
+              initial?.pendingAuthor && !pendingAuthor
+                ? { name: initial.pendingAuthor, checked: rememberAuthor, onChange: setRememberAuthor }
+                : undefined
+            }
           />
           {duplicate && (
             <p className="error-box" style={{ marginTop: '1rem' }}>
@@ -378,6 +391,11 @@ export function CreateRecipeForm({
       </div>
     </form>
   )
+}
+
+/** The imported names whose "Always match" box is ticked, to save as aliases of the picked rows. */
+function aliasesOf(imported: IngredientDraft['imported'], remember: IngredientDraft['remember']) {
+  return Object.fromEntries(Object.entries(imported ?? {}).filter(([kind]) => remember?.[kind as LookupKind]))
 }
 
 function contentOf(scalars: RecipeScalars, ...rows: Keyed<unknown>[][]) {

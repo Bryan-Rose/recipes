@@ -20,6 +20,7 @@ from app.schemas.measurement import MeasurementCreate, MeasurementRead, Measurem
 from app.schemas.preparation import PreparationCreate, PreparationRead, PreparationUpdate
 from app.schemas.tag import TagCreate, TagRead, TagUpdate
 from app.services import lookups as service
+from app.services.matching import ALIASES
 
 
 def _router[M: Author | Ingredient | Measurement | Preparation | Tag](
@@ -46,11 +47,17 @@ def _router[M: Author | Ingredient | Measurement | Preparation | Tag](
 
     @router.post("/", response_model=read, status_code=status.HTTP_201_CREATED, name=f"create_{noun}")
     def create_item(item_in: create, db: Session = Depends(get_db)):
-        return service.create_item(db, model, item_in)
+        try:
+            return service.create_item(db, model, item_in)
+        except service.AliasConflictError:
+            raise alias_conflict()
 
     @router.patch(item_path, response_model=read, name=f"update_{noun}")
     def update_item(item_id: ItemId, item_in: update, db: Session = Depends(get_db)):
-        return service.update_item(db, get_or_404(db, item_id), item_in)
+        try:
+            return service.update_item(db, get_or_404(db, item_id), item_in)
+        except service.AliasConflictError:
+            raise alias_conflict()
 
     @router.post(f"{item_path}/merge/{{into_id}}", response_model=read, name=f"merge_{noun}")
     def merge_item(item_id: ItemId, into_id: IdPath, db: Session = Depends(get_db)):
@@ -67,7 +74,19 @@ def _router[M: Author | Ingredient | Measurement | Preparation | Tag](
     def delete_item(item_id: ItemId, db: Session = Depends(get_db)):
         service.delete_item(db, get_or_404(db, item_id))
 
+    if model in ALIASES:
+
+        @router.delete(f"{item_path}/aliases/{{alias_id}}", status_code=status.HTTP_204_NO_CONTENT, name=f"delete_{noun}_alias")
+        def delete_alias(item_id: ItemId, alias_id: IdPath, db: Session = Depends(get_db)):
+            """Removes one of this row's aliases. Recipes keep the rows they name."""
+            if not service.delete_alias(db, model, item_id, alias_id):
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
     return router
+
+
+def alias_conflict() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That name is already an alias of another row")
 
 
 routers = [

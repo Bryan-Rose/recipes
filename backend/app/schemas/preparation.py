@@ -1,4 +1,4 @@
-from app.schemas.lookup import LookupRead, LookupWrite
+from app.schemas.lookup import AliasedRead, LookupWrite
 
 
 class PreparationCreate(LookupWrite):
@@ -9,5 +9,5 @@ class PreparationUpdate(LookupWrite):
     pass
 
 
-class PreparationRead(LookupRead):
+class PreparationRead(AliasedRead):
     pass

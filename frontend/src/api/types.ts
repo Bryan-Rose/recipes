@@ -27,6 +27,7 @@ export type Tag = Schemas['TagRead']
 export type Recipe = Schemas['RecipeRead']
 export type RecipeSummary = Schemas['RecipeSummary']
 export type RecipeCreate = Schemas['RecipeCreate']
+export type LineAliases = Schemas['LineAliases']
 export type RecipeUpdate = Schemas['RecipeUpdate']
 export type RecipeImport = Schemas['RecipeImport']
 export type ImportRecord = Schemas['ImportRead']
@@ -44,8 +45,9 @@ export type RecipeIngredient = Schemas['RecipeIngredientRead']
 export type RecipeIngredientCreate = Schemas['RecipeIngredientCreate']
 export type RecipeIngredientUpdate = Schemas['RecipeIngredientUpdate']
 
-/** The lookup tables share a shape: an id and a unique name. */
-export type Lookup = { id: number; name: string }
+/** The lookup tables share a shape: an id and a unique name. All but tags also have aliases, other names that match the row. */
+export type Lookup = { id: number; name: string; aliases?: readonly Alias[] }
+export type Alias = Schemas['AliasRead']
 
 export type ShoppingList = Schemas['ShoppingListRead']
 export type ShoppingLine = Schemas['ShoppingLine']

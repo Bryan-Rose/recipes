@@ -4,7 +4,7 @@ Run from the backend/ directory (or in the container via `docker compose exec ba
 
     uv run python -m scripts.seed_lookups
 
-Only missing names are added, so it's safe to rerun. Existing rows are never
+Only missing names and aliases are added, so it's safe to rerun. Existing rows are never
 changed. It never runs on its own, so anything an admin deleted stays deleted.
 """
 
@@ -16,6 +16,7 @@ from app.database import SessionLocal
 from app.models.ingredient import Ingredient
 from app.models.measurement import Measurement
 from app.models.preparation import Preparation
+from app.services import lookups
 
 # Lowercase, and singular unless the plural is the usual name (beans, nuts, peas).
 MEASUREMENTS = (
@@ -24,6 +25,24 @@ MEASUREMENTS = (
     "pinch", "dash", "clove", "can", "jar", "package", "stick", "slice", "bunch", "sprig", "head",
     "piece", "handful", "whole", "to taste",
 )  # fmt: skip
+
+# Abbreviations that should find a starter measurement. Never "T" or "t": matching ignores case, so either would
+# also catch the other unit, and no alias may have fewer than two letters ("g" and "l" too).
+MEASUREMENT_ALIASES = {
+    "teaspoon": ("tsp", "teasp"),
+    "tablespoon": ("tbsp", "tbs", "tbl"),
+    "fluid ounce": ("fl oz",),
+    "pint": ("pt",),
+    "quart": ("qt",),
+    "gallon": ("gal",),
+    "milliliter": ("ml", "millilitre"),
+    "liter": ("litre",),
+    "ounce": ("oz",),
+    "pound": ("lb", "lbs"),
+    "gram": ("gm", "gramme"),
+    "kilogram": ("kg", "kilogramme"),
+    "package": ("pkg",),
+}
 
 PREPARATIONS = (
     "chopped", "finely chopped", "roughly chopped", "diced", "minced", "sliced", "thinly sliced",
@@ -79,6 +98,21 @@ def seed_lookups(db: Session) -> dict[str, int]:
         db.add_all(model(name=name) for name in missing)
         added[model.__tablename__] = len(missing)
     db.flush()  # SessionLocal doesn't autoflush, and callers query these rows next
+    added["measurement_aliases"] = _seed_measurement_aliases(db)
+    return added
+
+
+def _seed_measurement_aliases(db: Session) -> int:
+    """Only for starter measurements that exist; skips an alias already there or taken by another row or alias."""
+    added = 0
+    for name, aliases in MEASUREMENT_ALIASES.items():
+        if (row_id := db.scalar(select(Measurement.id).where(Measurement.name == name))) is None:
+            continue
+        for alias in aliases:
+            try:
+                added += lookups.add_alias(db, Measurement, row_id, alias)
+            except lookups.AliasConflictError:
+                pass
     return added
 
 

@@ -1,5 +1,5 @@
 {
-  "description": "Name-matching cases shared by the backend (app/services/matching.py) and the pickers (components/drafts.ts). Each case: a name, the stored names in age order (oldest first), and the stored name it matches or null.",
+  "description": "Name-matching cases shared by the backend (app/services/matching.py) and the pickers (components/drafts.ts). Each case: a name, the stored names in age order (oldest first), optionally each stored name's aliases, and the stored name it matches or null.",
   "cases": [
     { "name": " kosher salt ", "stored": ["Kosher Salt"], "matches": "Kosher Salt" },
     { "name": "all purpose flour", "stored": ["all-purpose flour"], "matches": "all-purpose flour" },
@@ -25,6 +25,10 @@
     { "name": "leek", "stored": ["onion"], "matches": null },
     { "name": "All Purpose Flour", "stored": ["all-purpose flour", "all purpose flour"], "matches": "all purpose flour" },
     { "name": "all purpose flours", "stored": ["all-purpose flour", "all purpose flour"], "matches": "all-purpose flour" },
-    { "name": "green", "stored": ["greens", "green"], "matches": "green" }
+    { "name": "green", "stored": ["greens", "green"], "matches": "green" },
+    { "name": "Scallions", "stored": ["green onion"], "aliases": { "green onion": ["scallion"] }, "matches": "green onion" },
+    { "name": "spring-onions", "stored": ["leek", "green onion"], "aliases": { "green onion": ["Spring Onion"] }, "matches": "green onion" },
+    { "name": "spring onion", "stored": ["green onion"], "aliases": { "green onion": ["scallion"] }, "matches": null },
+    { "name": "green onion", "stored": ["scallion", "green onion"], "aliases": { "scallion": ["spring onion"] }, "matches": "green onion" }
   ]
 }

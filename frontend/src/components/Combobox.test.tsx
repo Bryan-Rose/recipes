@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import type { Lookup } from '../api/types'
 import { Combobox } from './Combobox'
 
 const options = [
@@ -15,7 +16,7 @@ interface HarnessProps {
   initial?: number | null
   onCreate?: (name: string) => void
   noneLabel?: string
-  list?: typeof options
+  list?: readonly Lookup[]
 }
 
 function Harness({ initial = null, onCreate, noneLabel, list = options }: HarnessProps) {
@@ -85,6 +86,23 @@ describe('Combobox', () => {
     expect(names()).toEqual(['Berry'])
     await user.keyboard('{Enter}')
     expect(picked()).toBe('3')
+    expect(onCreate).not.toHaveBeenCalled()
+  })
+
+  it('finds a row by an alias and shows which', async () => {
+    const onCreate = vi.fn()
+    const list = [{ id: 1, name: 'green onion', aliases: [{ id: 9, name: 'scallion' }] }, { id: 2, name: 'leek', aliases: [] }]
+    const { user, box } = setup({ onCreate, list })
+
+    await user.type(box, 'Scallions')
+    expect(names()).toEqual(['green onion (scallion)'])
+    await user.keyboard('{Enter}')
+    expect(picked()).toBe('1')
+    expect(box).toHaveValue('green onion')
+
+    await user.clear(box)
+    await user.type(box, 'green')
+    expect(names()).toEqual(['green onion', 'Add “green”']) // part of its name: no alias shown
     expect(onCreate).not.toHaveBeenCalled()
   })
 

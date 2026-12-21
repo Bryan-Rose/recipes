@@ -59,7 +59,7 @@ def test_shopping_list_sums_lines_whatever_their_group_or_note(client: TestClien
 
 def test_recipe_without_a_cookbook_has_its_own_author(client: TestClient, author: AuthorRead):
     recipe_id = client.post("/recipes/", json={"name": "Shakshuka", "author_id": author.id}).json()["id"]
-    assert client.get(f"/recipes/{recipe_id}").json()["author"] == {"id": author.id, "name": "Ina Garten"}
+    assert client.get(f"/recipes/{recipe_id}").json()["author"] == {"id": author.id, "name": "Ina Garten", "aliases": []}
     (summary,) = client.get("/recipes/").json()
     assert summary["author_id"] == author.id
 

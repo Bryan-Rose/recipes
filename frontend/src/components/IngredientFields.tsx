@@ -40,9 +40,25 @@ export function IngredientFields({ value, onChange, disabled, groups = [] }: Ing
   const createMeasurement = useCreateMeasurement()
   const createPreparation = useCreatePreparation()
 
-  // Any pick, "None" or "Don't add" settles the field, so its pending name goes.
+  // Any pick, "None" or "Don't add" settles the field, so its pending name goes, and unticks "Always match".
   function pick(kind: LookupKind, id: number | null) {
-    onChange((current) => ({ ...current, [ID_FIELD[kind]]: id, pending: current.pending && { ...current.pending, [kind]: undefined } }))
+    onChange((current) => ({
+      ...current,
+      [ID_FIELD[kind]]: id,
+      pending: current.pending && { ...current.pending, [kind]: undefined },
+      remember: current.remember && { ...current.remember, [kind]: undefined },
+    }))
+  }
+
+  /** The "Always match" box for a field whose imported name a pick replaced. */
+  function alias(kind: LookupKind) {
+    const name = value.imported?.[kind]
+    if (!name || value.pending?.[kind]) return undefined
+    return {
+      name,
+      checked: Boolean(value.remember?.[kind]),
+      onChange: (checked: boolean) => onChange((current) => ({ ...current, remember: { ...current.remember, [kind]: checked } })),
+    }
   }
 
   function setAmount(nextWhole: number, nextFraction: number) {
@@ -89,6 +105,7 @@ export function IngredientFields({ value, onChange, disabled, groups = [] }: Ing
         value={value.measurement_id}
         onChange={(id) => pick('measurement', id)}
         pendingName={value.pending?.measurement}
+        alias={alias('measurement')}
         onCreate={(name) => createMeasurement.mutateAsync(name)}
         disabled={disabled}
       />
@@ -99,6 +116,7 @@ export function IngredientFields({ value, onChange, disabled, groups = [] }: Ing
         value={value.ingredient_id}
         onChange={(id) => pick('ingredient', id)}
         pendingName={value.pending?.ingredient}
+        alias={alias('ingredient')}
         onCreate={(name) => createIngredient.mutateAsync(name)}
         disabled={disabled}
       />
@@ -109,6 +127,7 @@ export function IngredientFields({ value, onChange, disabled, groups = [] }: Ing
         value={value.preparation_id}
         onChange={(id) => pick('preparation', id)}
         pendingName={value.pending?.preparation}
+        alias={alias('preparation')}
         onCreate={(name) => createPreparation.mutateAsync(name)}
         disabled={disabled}
         noneLabel="None"
