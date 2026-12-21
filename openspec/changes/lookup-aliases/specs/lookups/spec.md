@@ -1,0 +1,110 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Rows can have aliases
+An ingredient, measurement, preparation or author SHALL be able to have aliases: other names that find that row.
+Tags SHALL have no aliases.
+
+#### Scenario: An alias is listed with its row
+- **GIVEN** the ingredient "green onion" has the alias "scallion"
+- **WHEN** the user opens the Lookups page
+- **THEN** "green onion" is listed with the alias "scallion"
+
+### Requirement: Names match aliases by the same rules
+A name SHALL match a row when it matches the row's name or any of the row's aliases under the name-matching rules.
+
+#### Scenario: Matching through an alias
+- **GIVEN** the ingredient "green onion" has the alias "scallion"
+- **WHEN** an import names the ingredient "Scallions"
+- **THEN** it matches "green onion"
+
+#### Scenario: A recipe line points at the row, not the alias
+- **GIVEN** the ingredient "green onion" has the alias "scallion"
+- **WHEN** a recipe importing "2 scallions" is saved
+- **THEN** its line uses the ingredient "green onion" and no ingredient "scallion" exists
+
+### Requirement: Merging records an alias
+Merging a row into another SHALL make the merged row's name an alias of the row it was merged into, and SHALL move the
+merged row's aliases to that row.
+
+#### Scenario: Merge a duplicate
+- **GIVEN** ingredients "green onion" and "scallion", and "scallion" has the alias "spring onion"
+- **WHEN** the user merges "scallion" into "green onion"
+- **THEN** "green onion" has the aliases "scallion" and "spring onion"
+
+#### Scenario: Another row already holds the name
+- **GIVEN** ingredients "green onion", "scallion" and "Scallions"
+- **WHEN** the user merges "scallion" into "green onion"
+- **THEN** the merge succeeds, "green onion" gets no alias "scallion", and "Scallions" still exists and still matches the name "scallion"
+
+### Requirement: Aliases can always be removed
+The user SHALL be able to remove any alias. Removing an alias SHALL NOT change any recipe.
+
+#### Scenario: Remove an alias in use by past imports
+- **GIVEN** a recipe was imported with "scallion" matched to "green onion" through an alias
+- **WHEN** the user removes the alias "scallion"
+- **THEN** the recipe still uses "green onion", and a later import naming "scallion" shows it as a new name
+
+### Requirement: Deleting a row removes its aliases
+Deleting a row SHALL remove its aliases. A row still used by a recipe SHALL NOT be deletable, as before.
+
+#### Scenario: Delete an unused row
+- **GIVEN** the unused ingredient "chervil" has the alias "french parsley"
+- **WHEN** the user deletes "chervil"
+- **THEN** the alias "french parsley" no longer exists
+
+### Requirement: Names and aliases don't collide
+Within one kind, no alias SHALL match another alias or any row's name under the name-matching rules. Adding such an
+alias, or creating or renaming a row to a name that matches an existing alias, SHALL be refused.
+
+#### Scenario: An alias that is already a row
+- **GIVEN** the user ticked "Always match 'scallion'" for "green onion" on the review screen, and meanwhile someone created the ingredient "scallion"
+- **WHEN** the user saves the recipe
+- **THEN** the save is refused and neither the recipe nor the alias is saved
+
+#### Scenario: A row named like an alias
+- **GIVEN** "green onion" has the alias "scallion"
+- **WHEN** the user tries to create the ingredient "Scallions"
+- **THEN** the request is refused and nothing changes
+
+### Requirement: No single-letter aliases
+An alias SHALL have at least two letters once spaces and hyphens are set aside, as names are compared. Matching ignores case, so a one-letter alias such as "t" would also match "T",
+which means a different unit. A merge SHALL succeed without adding a one-letter alias, and the review screen SHALL NOT
+offer the "Always match" box for a one-letter imported name.
+
+#### Scenario: Merging a one-letter row
+- **GIVEN** measurements "teaspoon" and "t"
+- **WHEN** the user merges "t" into "teaspoon"
+- **THEN** the merge succeeds and "teaspoon" gets no alias "t"
+
+#### Scenario: A one-letter imported name on the review screen
+- **GIVEN** a draft line shows the new measurement "T"
+- **WHEN** the user picks "tablespoon" for that line
+- **THEN** no "Always match" box is shown
+
+#### Scenario: A one-letter alias sent with a recipe
+- **WHEN** a recipe is saved with the alias "T" for a measurement
+- **THEN** the request is refused and neither the recipe nor the alias is saved
+
+#### Scenario: A padded one-letter alias
+- **WHEN** a recipe is saved with the alias "t " or "-t" for a measurement
+- **THEN** the request is refused and neither the recipe nor the alias is saved
+
+### Requirement: Pickers show alias matches
+When a lookup picker finds a row through one of its aliases, it SHALL show the row's name followed by the alias in
+parentheses.
+
+#### Scenario: Typing an alias
+- **GIVEN** "green onion" has the alias "scallion"
+- **WHEN** the user types "scallion" in an ingredient picker
+- **THEN** the picker offers "green onion (scallion)"
+
+### Requirement: Starter measurement aliases
+Seeding the starter lookups SHALL add common measurement abbreviations as aliases of the starter measurements,
+skipping any that would collide.
+
+#### Scenario: Seeded abbreviation
+- **GIVEN** the starter lookups were seeded
+- **WHEN** an import names the measurement "tbsp"
+- **THEN** it matches "tablespoon"
