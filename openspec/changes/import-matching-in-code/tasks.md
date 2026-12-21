@@ -32,9 +32,9 @@
 
 ## 6. Comparison and wrap-up
 
-- [ ] 6.1 With the maintainer's approval, run the same samples on the branch and write the report (names and matches before versus after, against saved recipes where present, count of new preparation names, and any "T"/"t" line checked against the original); verify every sample has both drafts
+- [x] 6.1 With the maintainer's approval, run the same samples on the branch and write the report (names and matches before versus after, against saved recipes where present, count of new preparation names, and any "T"/"t" line checked against the original); verify every sample has both drafts
 - [ ] 6.2 Post the report's summary on the PR and, if preparations multiplied, open a follow-up issue for a preparation rule
-- [ ] 6.3 Run `make check-full` and verify it passes
+- [x] 6.3 Run `make check-full` and verify it passes
 
 ## Workflow follow-up
 
