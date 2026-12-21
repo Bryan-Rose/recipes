@@ -14,7 +14,7 @@
 ## 3. API
 
 - [ ] 3.1 Add `aliases` to the four lookup read schemas and `DELETE /{kind}s/{id}/aliases/{alias_id}`; verify with backend tests (list shows aliases, remove 204, other row's alias 404, recipes unchanged after removal)
-- [ ] 3.2 Make `merge_item` move aliases and record the merged name, skipping keys already covered; verify with backend tests (alias added, aliases moved, hyphen-only variant not added, tag merge unchanged)
+- [ ] 3.2 Make `merge_item` move aliases and record the merged name, skipping keys already covered and keys another row's name holds; verify with backend tests (alias added, aliases moved, hyphen-only variant not added, merge succeeds without the alias when a third row "Scallions" exists, tag merge unchanged)
 - [ ] 3.3 Accept `aliases` on `POST /recipes` lines and `author_alias` on the recipe, committed with the recipe; verify with backend tests (alias saved, conflict rolls back recipe and alias, nested line routes reject the field)
 - [ ] 3.4 Run `npm run gen:api`, commit `schema.d.ts`, and verify `make check`'s contract step passes
 - [ ] 3.5 Check the Schemathesis fuzz suite still passes with the new routes and fields (`make fuzz`)
@@ -27,7 +27,7 @@
 
 ## 5. Seeding and docs
 
-- [ ] 5.1 Add starter measurement aliases to `scripts/seed_lookups.py`, rerunnable and collision-safe; verify with a test that runs it twice and that "tbsp" matches "tablespoon"
+- [ ] 5.1 Add starter measurement aliases to `scripts/seed_lookups.py`, rerunnable and collision-safe; verify with a test that runs it twice, that "tbsp" matches "tablespoon" and "tsp" matches "teaspoon", and that neither "T" nor "t" is seeded
 - [ ] 5.2 Update `AGENTS.md` (merge records aliases, alias matching) and `frontend/README.md` if it covers lookups; verify no stale description remains (`grep`)
 
 ## 6. End to end

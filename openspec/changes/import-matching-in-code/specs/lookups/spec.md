@@ -9,8 +9,9 @@ name finds an existing row among them, the same on import and in the pickers.
 
 ### Requirement: Names match by fixed rules
 A name SHALL match an existing row of its kind when the two are equal after ignoring letter case, leading and trailing
-spaces, the difference between a hyphen and a space, accents, and a plural last word ("-s", "-es", "-ies" endings; a word
-ending in "ss" is left alone).
+spaces, the difference between a hyphen and a space, accents, and a plural last word: "-ies" becomes "-y" in words over
+four letters, "-es" is dropped after ch, sh, x, z, ss or o, otherwise a final "-s" is dropped in words over three letters
+and not ending in "ss".
 
 #### Scenario: Case and spaces
 - **GIVEN** an ingredient "Kosher Salt"

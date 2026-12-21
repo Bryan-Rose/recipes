@@ -78,7 +78,7 @@ and can't see files outside it. The backend image doesn't run tests, so a path o
 
 ### 5. The before-and-after check
 
-A throwaway script in `scratch/` (which holds a copy of the server's database and is never committed) runs samples through the parse functions and
+A throwaway script in `scratch/` (which holds a copy of the server's database; `.gitignore` lists it, so it is never committed) runs samples through the parse functions and
 writes each draft as JSON. Samples: about 15 of the server's stored originals in `scratch/imports/` (photos and the one
 page; the page's text goes through `services/fetch.page_text` as a live import would) and about 5 EPUB recipes from
 `scratch/Dinner_in_One_-_Melissa_Clark.epub` sent as text. Up to 20 in all.

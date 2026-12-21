@@ -2,6 +2,7 @@
 
 ## 1. Baseline (on main, before any code change)
 
+- [ ] 1.0 Verify `scratch/` is git-ignored (`git check-ignore scratch/app.db` prints the path) before copying anything into it
 - [ ] 1.1 Make a working copy of `scratch/app.db` and `scratch/imports/`, upgrade the copy with `alembic upgrade head`, and verify `GET /imports/` against it lists the 21 stored imports
 - [ ] 1.2 Write the throwaway comparison script in `scratch/` and pick up to 20 samples (about 15 stored originals, about 5 EPUB recipes as text); verify it prints the sample list and an estimated cost without calling Claude
 - [ ] 1.3 With the maintainer's approval of the estimated cost, run the baseline and verify one draft JSON per sample is written under `scratch/`

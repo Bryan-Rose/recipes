@@ -33,6 +33,11 @@ merged row's aliases to that row.
 - **WHEN** the user merges "scallion" into "green onion"
 - **THEN** "green onion" has the aliases "scallion" and "spring onion"
 
+#### Scenario: Another row already holds the name
+- **GIVEN** ingredients "green onion", "scallion" and "Scallions"
+- **WHEN** the user merges "scallion" into "green onion"
+- **THEN** the merge succeeds, "green onion" gets no alias "scallion", and "Scallions" still exists and still matches the name "scallion"
+
 ### Requirement: Aliases can always be removed
 The user SHALL be able to remove any alias. Removing an alias SHALL NOT change any recipe.
 

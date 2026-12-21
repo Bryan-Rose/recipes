@@ -64,7 +64,9 @@ the other way round.
 
 In `merge_item`'s transaction, before deleting the merged row: move its aliases to the kept row, then add its name as an
 alias of the kept row. Skip any alias whose key equals the kept row's own name key or one of its aliases, since the rules
-already cover it. Tags merge as today, with no aliases.
+already cover it. Also skip, without failing the merge, any alias whose key equals another row's name key: two
+near-duplicate rows may both exist (decision 2), and that other row still matches the name, so the merge goes ahead and
+the user can merge that row too. Tags merge as today, with no aliases.
 
 ### 6. Frontend
 
@@ -77,9 +79,10 @@ already cover it. Tags merge as today, with no aliases.
 
 ### 7. Starter aliases
 
-`seed_lookups` gains a map from each starter measurement to common abbreviations ("tablespoon": "tbsp", "tbs", "T";
-"teaspoon": "tsp", "t"; "ounce": "oz"; "pound": "lb"; "gram": "g"; "milliliter": "ml", and so on). Rerunnable: it skips
-an alias whose key already exists or collides with a row name.
+`seed_lookups` gains a map from each starter measurement to common abbreviations ("tablespoon": "tbsp", "tbs";
+"teaspoon": "tsp"; "ounce": "oz"; "pound": "lb"; "gram": "g"; "milliliter": "ml", and so on), only for starter
+measurements that exist. It leaves out "T" and "t": matching ignores case, so they'd share one key, and either choice
+would mis-match the other unit. Rerunnable: it skips an alias whose key already exists or collides with a row name.
 
 ## Risks / Trade-offs
 
@@ -87,8 +90,12 @@ an alias whose key already exists or collides with a row name.
   on the Lookups page and in the picker label, and removing one is always allowed.
 - [Changing the matching rules later changes what `key` means] → A rule change must come with a migration that
   recomputes `key` and resolves any new collisions. Note this beside `name_key`.
-- [Case-sensitive single-letter abbreviations: "T" (tablespoon) versus "t" (teaspoon) share a key] → Seed only one of
-  them, or neither, and leave the prompt's "full singular words" rule to cover the rest.
+- ["T" (tablespoon) and "t" (teaspoon) share a key, because matching ignores case] → Neither is seeded. The prompt's
+  "full singular words" rule covers them on import. A user can still create such an alias by merging, and gets the same
+  one-meaning-only result.
+- [Two writes race past the alias-versus-name check (a row created on the Lookups page while a recipe with a ticked
+  alias saves)] → Accepted: the window is milliseconds with a few users, and the result is a near-duplicate a merge
+  fixes. The alias-versus-alias case can't race, since the unique `key` index enforces it.
 
 ## Migration Plan
 
