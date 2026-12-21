@@ -1,6 +1,6 @@
 """Run one recipe import against the real Claude API, for prompt tuning. It costs money.
 
-Run from the backend/ directory; it uses backend/.env and opens the database read-only:
+Run from the backend/ directory; it uses backend/.env:
 
     uv run python -m scripts.try_import --text recipe.txt
     uv run python -m scripts.try_import --photo page1.jpg page2.jpg   # JPEGs, under 5 MB each
@@ -12,17 +12,12 @@ Prints the draft as JSON, then the model, tokens, cost and time taken.
 import argparse
 import base64
 import json
-import sqlite3
 import time
 from pathlib import Path
 
 import anthropic
 import httpx2
-from sqlalchemy import create_engine
-from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Session
 
-import app.models  # noqa: F401 — registers every model on Base.metadata
 from app.config import Settings
 from app.schemas.imports import PhotoImport
 from app.services import fetch, imports
@@ -47,28 +42,24 @@ def main(
         http_client=http_client,
         max_retries=0,  # a retry would bill the whole parse again
     )
-    path = make_url(settings.database_url).database
-    engine = create_engine("sqlite://", creator=lambda: sqlite3.connect(f"file:{path}?mode=ro", uri=True))
-
     started = time.monotonic()
-    with Session(engine) as db:
-        try:
-            if args.text:
-                draft, usage = imports.parse_text(client, settings.import_model, db, args.text.read_text())
-            elif args.photo:
-                # The app's own checks: JPEG, size and page count.
-                photos = PhotoImport(photos=[base64.b64encode(photo.read_bytes()).decode() for photo in args.photo]).photos
-                draft, usage = imports.parse_photos(client, settings.import_model, db, photos)
-            else:
-                page = fetch.page_text(fetch.fetch_page(args.url, fetch_transport, allow_private=settings.import_fetch_private)[0])
-                if not page:
-                    raise SystemExit("No text on that page; nothing sent to Claude.")
-                draft, usage = imports.parse_text(client, settings.import_model, db, page)
-        except imports.ReplyCutOff as exc:
-            draft, usage = None, exc.usage
-            print("Cut off: the reply ran out of output tokens.")
-        except fetch.FetchError as exc:
-            raise SystemExit(f"Couldn't open that page: {exc}") from exc
+    try:
+        if args.text:
+            draft, usage = imports.parse_text(client, settings.import_model, args.text.read_text())
+        elif args.photo:
+            # The app's own checks: JPEG, size and page count.
+            photos = PhotoImport(photos=[base64.b64encode(photo.read_bytes()).decode() for photo in args.photo]).photos
+            draft, usage = imports.parse_photos(client, settings.import_model, photos)
+        else:
+            page = fetch.page_text(fetch.fetch_page(args.url, fetch_transport, allow_private=settings.import_fetch_private)[0])
+            if not page:
+                raise SystemExit("No text on that page; nothing sent to Claude.")
+            draft, usage = imports.parse_text(client, settings.import_model, page)
+    except imports.ReplyCutOff as exc:
+        draft, usage = None, exc.usage
+        print("Cut off: the reply ran out of output tokens.")
+    except fetch.FetchError as exc:
+        raise SystemExit(f"Couldn't open that page: {exc}") from exc
     seconds = time.monotonic() - started
 
     print(json.dumps(draft.model_dump(), indent=2, ensure_ascii=False) if draft else "No draft.")

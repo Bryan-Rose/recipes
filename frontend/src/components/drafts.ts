@@ -110,42 +110,46 @@ export interface RecipeInitial {
 }
 
 /**
- * The name, trimmed and lower-cased, with its last word in the singular by the common English endings: "onions" and
- * "Onion" both give "onion", "Yellow Onions" "yellow onion", "tomatoes" "tomato", "berries" "berry". Not a dictionary:
- * it only has to make a plural and its singular meet, and a word that ends in "ss" ("glass") is left alone.
+ * The name trimmed, lower-cased and without accents, hyphens as spaces, and its last word in the singular by the
+ * common English endings: "Onions" gives "onion", "All-Purpose Flour" "all purpose flour", "jalapeños" "jalapeno",
+ * "berries" "berry". Not a dictionary: it only has to make a plural and its singular meet, and a word that ends in
+ * "ss" ("glass") is left alone. The backend's `name_key` (app/services/matching.py) is the same; both run the cases in
+ * src/test/name-matching.json.
  */
-export function singular(name: string): string {
-  const word = name.trim().toLowerCase()
+export function nameKey(name: string): string {
+  const word = name
+    .trim()
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replaceAll('-', ' ')
   if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`
   if (/(ch|sh|x|z|ss|o)es$/.test(word)) return word.slice(0, -2)
   if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) return word.slice(0, -1)
   return word
 }
 
-/** An existing row of the same name, by case and then by singular/plural ("onions" finds "onion"). */
+/** An existing row of the same name: by case, else the oldest (lowest id) with the same nameKey. */
 export function matchName<T extends Lookup>(items: readonly T[], name: string): T | undefined {
-  return findByName(items, name) ?? items.find((item) => singular(item.name) === singular(name))
+  const key = nameKey(name)
+  return (
+    findByName(items, name) ??
+    items.filter((item) => nameKey(item.name) === key).reduce<T | undefined>((oldest, item) => (oldest && oldest.id < item.id ? oldest : item), undefined)
+  )
 }
 
-/** An imported draft as form state: names matched to existing rows by case and plural, the rest left pending. */
-export function fromImport(
-  draft: RecipeDraft,
-  lists: Record<LookupKind | 'author' | 'tag', readonly Lookup[]>,
-  sourceUrl: string | null = null,
-): RecipeInitial {
+/** An imported draft as form state: the server's matched ids applied, each unmatched name left pending, and no tags. */
+export function fromImport(draft: RecipeDraft, sourceUrl: string | null = null): RecipeInitial {
   // The schema only says these are integers, but the API 422s below its minimums (servings 1, times 0); leave it blank instead.
   const atLeast = (min: number, value: number | null) => (value !== null && value >= min ? value : null)
   // Normalized like the backend's fetch, since saving rejects "HTTPS:", spaces and more than SourceUrl's 2048 characters.
   const href = sourceUrl === null ? null : URL.parse(sourceUrl)?.href
-  const author = draft.author?.trim() ? findByName(lists.author, draft.author) : undefined
-  // Only existing tags: the prompt says so, and a made-up name is dropped rather than created.
-  const tagIds = draft.tags.flatMap((name) => findByName(lists.tag, name)?.id ?? [])
+  const author = draft.author?.trim()
   return {
-    pendingAuthor: draft.author?.trim() && !author ? draft.author.trim() : undefined,
+    pendingAuthor: author && draft.author_id === null ? author : undefined,
     scalars: {
       ...emptyScalars,
-      author_id: author?.id ?? null,
-      tag_ids: [...new Set(tagIds)].sort((a, b) => a - b),
+      author_id: draft.author_id,
       name: draft.name,
       servings: atLeast(1, draft.servings),
       active_cook_time: atLeast(0, draft.active_cook_time),
@@ -155,16 +159,14 @@ export function fromImport(
     },
     ingredients: draft.ingredients.map((line) => {
       const pending: Partial<Record<LookupKind, string>> = {}
-      const match = (kind: LookupKind, name: string | null) => {
-        if (!name?.trim()) return null
-        const found = matchName(lists[kind], name)
-        if (!found) pending[kind] = name.trim()
-        return found?.id ?? null
+      const apply = (kind: LookupKind, id: number | null, name: string | null) => {
+        if (id === null && name?.trim()) pending[kind] = name.trim()
+        return id
       }
       return {
-        ingredient_id: match('ingredient', line.ingredient),
-        measurement_id: match('measurement', line.measurement),
-        preparation_id: match('preparation', line.preparation),
+        ingredient_id: apply('ingredient', line.ingredient_id, line.ingredient),
+        measurement_id: apply('measurement', line.measurement_id, line.measurement),
+        preparation_id: apply('preparation', line.preparation_id, line.preparation),
         amount_numerator: line.amount_numerator,
         amount_denominator: line.amount_denominator,
         group: line.group,

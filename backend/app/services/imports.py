@@ -10,8 +10,9 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import Author, Ingredient, Measurement, Preparation, RecipeImportRecord, Tag, User
-from app.schemas.imports import ImportOutcome, ImportSource, ImportUsage, RecipeDraft
+from app.models import Author, Ingredient, Measurement, Preparation, RecipeImportRecord, User
+from app.schemas.imports import ImportOutcome, ImportSource, ImportUsage, MatchedIngredient, RecipeDraft
+from app.services.matching import match
 
 SYSTEM = """You turn a recipe into structured data for a recipe app. Copy the recipe; don't improve or invent anything.
 
@@ -23,8 +24,12 @@ Active time is hands-on work; inactive time is baking, resting, chilling and the
 - ingredients: one entry per ingredient line.
   - The amount is a fraction: amount_numerator / amount_denominator, where the denominator is 1, 2, 3, 4 or 8 \
 and the numerator is at least 1. "1 1/2" is 3/2; "0.33" is 1/3; "2" is 2/1.
-  - Counted ingredients ("2 eggs") use the measurement "whole". Ingredients with no amount ("salt to taste") use \
-amount 1/1 and the measurement "to taste".
+  - measurement is the unit as a full, lowercase, singular word, never an abbreviation: "tbsp" is "tablespoon", \
+"tsp" is "teaspoon", "oz" is "ounce", "lb" is "pound", "g" is "gram". A capital "T" is "tablespoon" and a small \
+"t" is "teaspoon", so check the letter's case in the original.
+  - A count of pieces of an ingredient uses the piece as the measurement: "3 cloves garlic" is 3, "clove", \
+"garlic"; "2 sprigs thyme" is 2, "sprig", "thyme". Whole items use "whole": "2 large eggs" is 2, "whole", "egg". \
+Ingredients with no amount ("salt to taste") use amount 1/1 and the measurement "to taste".
   - preparation is how the ingredient is prepared ("finely chopped", "melted"), or null.
   - group is the heading the line sits under in the recipe ("For the sauce:" is "Sauce"), or null when the \
 ingredients aren't grouped. Give every line under a heading the same group, and keep the recipe's line order.
@@ -32,16 +37,10 @@ ingredients aren't grouped. Give every line under a heading the same group, and 
 and note "1-2 cups"), "optional", "plus more to serve", "about", "at room temperature". null if none.
   - ingredient is what you'd buy, named as the recipe names it: "all-purpose flour", "yellow onion", "kosher salt", \
 "unsalted butter", "whole milk". Sizes ("large"), freshness and temperature aren't part of it; they go in note.
-  - Reuse a name from the existing lists below only when it's the same thing written another way: case, plural, \
-spelling or abbreviation ("tbsp" is "tablespoon", "eggs" is "egg"), spelled exactly as listed. A word that names a \
-kind, variety, cut or form makes a different name, never a near match: "all-purpose flour" is neither "flour" nor \
-"bread flour", "yellow onion" isn't "onion", "finely diced" isn't "finely chopped". The same goes for measurements \
-and preparations. A new name is fine; the user reviews it before it's added. Write it short, lowercase and singular.
+  - Write every ingredient, measurement and preparation name short, lowercase and singular.
 - The app can't store amounts it can't express exactly. Make the nearest fit, and add one line per thing you \
 changed or left out to notes, so nothing is lost.
-- author: the person the recipe is by, when it names one ("By Ana Roux" is "Ana Roux"); otherwise null. Spell it \
-as listed when it's one of the existing authors.
-- tags: names from the existing tags that fit this recipe, spelled exactly as listed, or none. Never make up a tag.
+- author: the person the recipe is by, when it names one ("By Ana Roux" is "Ana Roux"); otherwise null.
 - notes: only text that changes how the recipe is made or served: tips, substitutions, make-ahead and storage, \
 variations, serving suggestions, doneness cues. Leave out background, stories, the author's anecdotes, history and \
 why they love it, whether from a cookbook headnote or a blog post. Keep "Use day-old rice so it fries without \
@@ -90,11 +89,6 @@ def usage_of(response: BetaMessage, requested: str) -> ImportUsage:
     )
 
 
-def _names(db: Session, model: type[Ingredient | Measurement | Preparation | Author | Tag]) -> str:
-    names = db.execute(select(model.name).order_by(model.name)).scalars().all()
-    return "\n".join(names) or "(none yet)"
-
-
 class ReplyCutOff(Exception):
     """Claude ran out of output tokens before finishing the draft."""
 
@@ -102,26 +96,15 @@ class ReplyCutOff(Exception):
         self.usage = usage
 
 
-def _lookups(db: Session) -> str:
-    return (
-        f"<existing_measurements>\n{_names(db, Measurement)}\n</existing_measurements>\n"
-        f"<existing_ingredients>\n{_names(db, Ingredient)}\n</existing_ingredients>\n"
-        f"<existing_preparations>\n{_names(db, Preparation)}\n</existing_preparations>\n"
-        f"<existing_authors>\n{_names(db, Author)}\n</existing_authors>\n"
-        f"<existing_tags>\n{_names(db, Tag)}\n</existing_tags>"
-    )
-
-
-def parse_text(client: Anthropic, model: str, db: Session, text: str) -> tuple[RecipeDraft | None, ImportUsage]:
+def parse_text(client: Anthropic, model: str, text: str) -> tuple[RecipeDraft | None, ImportUsage]:
     """The draft (None when Claude declined or couldn't finish one) and what the call cost."""
-    return _parse(client, model, f"{_lookups(db)}\n\n<recipe>\n{text}\n</recipe>")
+    return _parse(client, model, f"<recipe>\n{text}\n</recipe>")
 
 
-def parse_photos(client: Anthropic, model: str, db: Session, photos: list[str]) -> tuple[RecipeDraft | None, ImportUsage]:
+def parse_photos(client: Anthropic, model: str, photos: list[str]) -> tuple[RecipeDraft | None, ImportUsage]:
     """Like parse_text, from base64 JPEG pages in order."""
     images = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": photo}} for photo in photos]
-    request = f"{_lookups(db)}\n\nThe recipe is in the photos above."
-    return _parse(client, model, [*images, {"type": "text", "text": request}])
+    return _parse(client, model, [*images, {"type": "text", "text": "The recipe is in the photos above."}])
 
 
 def _parse(client: Anthropic, model: str, prompt: str | list) -> tuple[RecipeDraft | None, ImportUsage]:
@@ -147,6 +130,25 @@ def _parse(client: Anthropic, model: str, prompt: str | list) -> tuple[RecipeDra
         return RecipeDraft.model_validate_json(reply), usage
     except ValidationError:
         return None, usage
+
+
+def matched(db: Session, draft: RecipeDraft) -> dict:
+    """The draft's fields with the id of the existing row each name matches, or None for a new name."""
+
+    def id_of(model: type[Ingredient | Measurement | Preparation | Author], name: str | None) -> int | None:
+        row = match(db, model, name) if name and name.strip() else None
+        return row.id if row else None
+
+    lines = [
+        MatchedIngredient(
+            **line.model_dump(),
+            ingredient_id=id_of(Ingredient, line.ingredient),
+            measurement_id=id_of(Measurement, line.measurement),
+            preparation_id=id_of(Preparation, line.preparation),
+        )
+        for line in draft.ingredients
+    ]
+    return {**draft.model_dump(), "author_id": id_of(Author, draft.author), "ingredients": lines}
 
 
 # Original files by source; photos are one file per page.

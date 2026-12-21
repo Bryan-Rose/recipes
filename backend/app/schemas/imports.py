@@ -18,19 +18,29 @@ class ImportedIngredient(BaseModel):
     note: str | None
 
 
-class RecipeDraft(BaseModel):
-    """A parsed recipe for the user to review. Lookups are by name; nothing is saved."""
-
+class _RecipeFields(BaseModel):
     name: str
     servings: int | None
     active_cook_time: int | None
     inactive_cook_time: int | None
     notes: str | None
     author: str | None
-    tags: list[str]
+
+
+class RecipeDraft(_RecipeFields):
+    """A parsed recipe, as Claude fills it in: lookups by name only, nothing saved."""
+
     ingredients: list[ImportedIngredient]
     requirements: list[str]
     steps: list[str]
+
+
+class MatchedIngredient(ImportedIngredient):
+    """An imported line with the existing rows its names match (app/services/matching.py); None for a new name."""
+
+    ingredient_id: int | None
+    measurement_id: int | None
+    preparation_id: int | None
 
 
 class ImportUsage(BaseModel):
@@ -48,7 +58,13 @@ ImportSource = Literal["text", "photos", "url"]
 ImportOutcome = Literal["draft", "no_draft", "cut_off"]
 
 
-class RecipeImport(RecipeDraft):
+class RecipeImport(_RecipeFields):
+    """A draft for the review screen: its names matched to existing rows, an unmatched name left for the user to add."""
+
+    author_id: int | None
+    ingredients: list[MatchedIngredient]
+    requirements: list[str]
+    steps: list[str]
     usage: ImportUsage
     import_id: int = Field(description="Send as RecipeCreate.import_id to tie this import's cost to the recipe saved from it.")
     image: str | None = Field(

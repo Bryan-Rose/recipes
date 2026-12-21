@@ -23,7 +23,6 @@ DRAFT = {
     "inactive_cook_time": None,
     "notes": "Rest the batter overnight.",
     "author": "Ana Roux",
-    "tags": ["breakfast"],
     "ingredients": [
         {
             "amount_numerator": 3,
@@ -83,21 +82,40 @@ def test_returns_the_parsed_draft(client: TestClient, fake_api: FakeApi):
     assert response.status_code == 200
     # Sonnet 5.5: 2000 x $2/M + 500 x $10/M.
     usage = {"model": "claude-sonnet-5-5", "input_tokens": 2000, "output_tokens": 500, "cost_usd": pytest.approx(0.009)}
-    assert response.json() == {**DRAFT, "usage": usage, "image": None, "import_id": response.json()["import_id"]}
+    unmatched = {"ingredient_id": None, "measurement_id": None, "preparation_id": None}
+    assert response.json() == {
+        **DRAFT,
+        "author_id": None,
+        "ingredients": [{**line, **unmatched} for line in DRAFT["ingredients"]],
+        "usage": usage,
+        "image": None,
+        "import_id": response.json()["import_id"],
+    }
 
 
-def test_prompt_lists_existing_lookups_and_the_text(
-    client: TestClient, fake_api: FakeApi, ingredient, measurement, preparation, author, tag
-):
+def test_request_has_no_stored_names(client: TestClient, fake_api: FakeApi):
+    for kind, name in [("ingredients", "green onion"), ("measurements", "cup"), ("preparations", "minced")]:
+        client.post(f"/{kind}/", json={"name": name})
+    client.post("/authors/", json={"name": "Pia Lund"})
+    client.post("/tags/", json={"name": "weeknight"})
     client.post("/imports/text", json={"text": "Pancakes\n1 1/2 cups flour"})
     (sent,) = fake_api.requests
     assert sent["model"] == "claude-sonnet-5-5"
     assert sent["fallbacks"] == "default"
-    prompt = sent["messages"][0]["content"]
-    for name in (ingredient.name, measurement.name, preparation.name, "1 1/2 cups flour"):
-        assert name in prompt
-    assert f"<existing_authors>\n{author.name}\n</existing_authors>" in prompt
-    assert f"<existing_tags>\n{tag.name}\n</existing_tags>" in prompt
+    assert sent["messages"][0]["content"] == "<recipe>\nPancakes\n1 1/2 cups flour\n</recipe>"
+    request = json.dumps(sent)
+    for name in ("green onion", '"cup"', "minced", "Pia Lund", "weeknight"):
+        assert name not in request
+
+
+def test_request_is_the_same_whatever_the_collection_holds(client: TestClient, fake_api: FakeApi, ingredient, measurement, author, tag):
+    client.post("/imports/text", json={"text": "Pancakes"})
+    for kind in ("ingredients", "measurements", "authors", "tags"):
+        for row in client.get(f"/{kind}/").json():
+            client.delete(f"/{kind}/{row['id']}")
+    client.post("/imports/text", json={"text": "Pancakes"})
+    full, empty = fake_api.requests
+    assert full == empty
 
 
 def test_prompt_keeps_notes_to_cooking_and_serving(client: TestClient, fake_api: FakeApi):
@@ -111,13 +129,14 @@ def test_prompt_keeps_notes_to_cooking_and_serving(client: TestClient, fake_api:
     assert "Then the lines above" in system
 
 
-def test_prompt_reuses_names_only_for_the_same_thing(client: TestClient, fake_api: FakeApi):
+def test_prompt_names_units_in_full_and_pieces_by_the_piece(client: TestClient, fake_api: FakeApi):
     client.post("/imports/text", json={"text": "Pancakes"})
     system = " ".join(fake_api.requests[0]["system"].split())
-    assert "only when it's the same thing written another way" in system
-    assert '"all-purpose flour" is neither "flour" nor "bread flour", "yellow onion" isn\'t "onion"' in system
-    assert "The same goes for measurements and preparations" in system
-    assert "means the same thing" not in system  # the old, loose rule that mapped near misses
+    assert 'full, lowercase, singular word, never an abbreviation: "tbsp" is "tablespoon"' in system
+    assert 'A capital "T" is "tablespoon" and a small "t" is "teaspoon"' in system
+    assert '"3 cloves garlic" is 3, "clove", "garlic"' in system
+    assert '"2 large eggs" is 2, "whole", "egg"' in system
+    assert "existing" not in system and "tags" not in system
 
 
 def test_model_comes_from_settings(client: TestClient, fake_api: FakeApi, imports_dir: Path):
@@ -218,7 +237,49 @@ def test_asks_for_the_draft_schema(client: TestClient, fake_api: FakeApi):
     config = fake_api.requests[0]["output_config"]
     assert config["effort"] == "medium"
     assert config["format"]["type"] == "json_schema"
-    assert set(config["format"]["schema"]["required"]) >= {"name", "ingredients", "steps"}
+    schema = config["format"]["schema"]
+    assert set(schema["required"]) >= {"name", "ingredients", "steps"}
+    assert "tags" not in schema["properties"]
+    assert "ingredient_id" not in json.dumps(schema)  # Claude names things; the server matches them
+
+
+def line(**names) -> dict:
+    return {**DRAFT["ingredients"][0], "preparation": None, **names}
+
+
+def test_draft_names_are_matched_to_existing_rows(client: TestClient, fake_api: FakeApi):
+    ids = {
+        kind: client.post(f"/{kind}/", json={"name": name}).json()["id"]
+        for kind, name in [("ingredients", "onion"), ("measurements", "cup"), ("preparations", "finely chopped"), ("authors", "Ana Roux")]
+    }
+    flour = client.post("/ingredients/", json={"name": "all-purpose flour"}).json()["id"]
+    jalapeno = client.post("/ingredients/", json={"name": "jalapeño"}).json()["id"]
+    lines = [
+        line(ingredient="Onions", measurement="cups", preparation="Finely-Chopped"),
+        line(ingredient="all purpose flour", measurement="cup"),
+        line(ingredient="jalapenos", measurement="cup"),
+        line(ingredient="gochujang", measurement="tablespoon"),
+    ]
+    fake_api.body = message(json.dumps({**DRAFT, "author": "ana roux", "ingredients": lines}))
+    body = client.post("/imports/text", json={"text": "Soup"}).json()
+    got = [(it["ingredient"], it["ingredient_id"], it["measurement_id"], it["preparation_id"]) for it in body["ingredients"]]
+    assert got == [
+        ("Onions", ids["ingredients"], ids["measurements"], ids["preparations"]),
+        ("all purpose flour", flour, ids["measurements"], None),
+        ("jalapenos", jalapeno, ids["measurements"], None),
+        ("gochujang", None, None, None),
+    ]
+    assert (body["author"], body["author_id"]) == ("ana roux", ids["authors"])
+    assert "tags" not in body
+
+
+def test_matching_is_nothing_looser(client: TestClient, fake_api: FakeApi):
+    client.post("/ingredients/", json={"name": "onion"})
+    client.post("/authors/", json={"name": "Ana Roux"})
+    fake_api.body = message(json.dumps({**DRAFT, "author": "Ana Rouxe", "ingredients": [line(ingredient="yellow onion")]}))
+    body = client.post("/imports/text", json={"text": "Soup"}).json()
+    assert body["ingredients"][0]["ingredient_id"] is None
+    assert body["author_id"] is None
 
 
 def test_cost_is_logged_even_without_a_draft(client: TestClient, fake_api: FakeApi, caplog: pytest.LogCaptureFixture):
@@ -248,15 +309,14 @@ def test_unpriced_model_has_no_cost(client: TestClient, fake_api: FakeApi, caplo
     assert "cost unknown" in caplog.text
 
 
-def test_photos_go_in_order_before_the_lookups(client: TestClient, fake_api: FakeApi, ingredient):
+def test_photos_go_in_order_before_the_request(client: TestClient, fake_api: FakeApi, ingredient):
     response = client.post("/imports/photos", json={"photos": [JPEG, JPEG_2]})
     assert response.status_code == 200
     assert response.json()["name"] == "Pancakes"
     (sent,) = fake_api.requests
     *images, request = sent["messages"][0]["content"]
     assert images == [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": p}} for p in (JPEG, JPEG_2)]
-    assert request["type"] == "text"
-    assert ingredient.name in request["text"]
+    assert request == {"type": "text", "text": "The recipe is in the photos above."}
 
 
 def test_photos_share_the_error_handling(client: TestClient, fake_api: FakeApi):

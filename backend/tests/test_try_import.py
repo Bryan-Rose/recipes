@@ -4,11 +4,7 @@ from pathlib import Path
 import httpx2
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
 
-from app.database import Base
-from app.models.ingredient import Ingredient
 from app.services import fetch
 from scripts.try_import import main
 from tests.test_imports import DRAFT, RECIPE_PAGE, FakeApi, message
@@ -18,14 +14,7 @@ KEY = "sk-ant-secret-key"
 
 @pytest.fixture()
 def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[FakeApi, httpx2.Client]:
-    database = tmp_path / "app.db"
-    engine = create_engine(f"sqlite:///{database}")
-    Base.metadata.create_all(engine)
-    with Session(engine) as db:
-        db.add(Ingredient(name="buttermilk"))
-        db.commit()
     monkeypatch.chdir(tmp_path)  # away from backend/.env
-    monkeypatch.setenv("RECIPES_DATABASE_URL", f"sqlite:///{database}")
     monkeypatch.setenv("RECIPES_ANTHROPIC_API_KEY", KEY)
     api = FakeApi()
     return api, httpx2.Client(transport=httpx2.MockTransport(api.handle))
@@ -42,7 +31,7 @@ def test_text_prints_draft_and_cost_never_the_key(fake, tmp_path: Path, capsys: 
     assert "claude-sonnet-5-5: 2000 input + 500 output tokens, cost $0.0090" in out
     assert KEY not in out
     prompt = api.requests[0]["messages"][0]["content"]
-    assert "buttermilk" in prompt and "1 1/2 cups flour" in prompt
+    assert prompt == "<recipe>\nPancakes\n1 1/2 cups flour\n</recipe>"
 
 
 def test_photos_are_sent_in_order(fake, tmp_path: Path):

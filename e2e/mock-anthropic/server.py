@@ -2,7 +2,7 @@
 
 It "parses" the pasted recipe by line: name, measurement, ingredient, then one
 step per remaining line. So a test controls every name and can keep them unique.
-Lines starting "@author ", "@tag ", "@group " or "@note " are taken out first and
+Lines starting "@author ", "@group " or "@note " are taken out first and
 fill those fields (the group and note go on the ingredient line).
 Photos can't be read that way, so they give a fixed recipe with one step per photo.
 
@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PICTURE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII=")
 
 
-TAGGED = ("author", "tag", "group", "note")
+TAGGED = ("author", "group", "note")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61,7 +61,6 @@ class Handler(BaseHTTPRequestHandler):
             "inactive_cook_time": None,
             "notes": "Imported by the mock.",
             "author": next(iter(fields["author"]), None),
-            "tags": fields["tag"],
             "ingredients": [
                 {
                     "amount_numerator": 3,
