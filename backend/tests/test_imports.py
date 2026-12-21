@@ -139,6 +139,15 @@ def test_prompt_names_units_in_full_and_pieces_by_the_piece(client: TestClient, 
     assert "existing" not in system and "tags" not in system
 
 
+def test_prompt_keeps_ingredient_names_to_what_you_buy(client: TestClient, fake_api: FakeApi):
+    client.post("/imports/text", json={"text": "Pancakes"})
+    system = " ".join(fake_api.requests[0]["system"].split())
+    assert '"Fresh mozzarella" is "mozzarella" with note "fresh"' in system
+    assert '"fresh basil leaves" is "basil"; "zest of 1 lemon" is "lemon", preparation "zested"' in system
+    assert '"parmesan", not "parmesan cheese"' in system
+    assert 'name the first option and put the rest in note: "chicken stock", note "or vegetable stock"' in system
+
+
 def test_model_comes_from_settings(client: TestClient, fake_api: FakeApi, imports_dir: Path):
     fastapi_app.dependency_overrides[get_settings] = lambda: Settings(import_model="claude-haiku-5-5", imports_dir=imports_dir)
     client.post("/imports/text", json={"text": "Pancakes"})

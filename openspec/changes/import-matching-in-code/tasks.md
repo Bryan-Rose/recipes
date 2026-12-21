@@ -27,7 +27,7 @@
 ## 5. Review screen
 
 - [x] 5.1 Make `fromImport` apply the server's ids, keep names as pending only where the id is null, and start with no tags; verify with Vitest, including a new name used on two lines created once on save
-- [ ] 5.2 Update `e2e/mock-anthropic/server.py` to stop returning tags and `e2e/tests/import.spec.ts` to check that an import starts untagged, a tag can be added on the review screen, and a hyphen/accent variant matches the existing row; verify `make e2e` passes
+- [x] 5.2 Update `e2e/mock-anthropic/server.py` to stop returning tags and `e2e/tests/import.spec.ts` to check that an import starts untagged, a tag can be added on the review screen, and a hyphen/accent variant matches the existing row; verify `make e2e` passes
 - [x] 5.3 Update `AGENTS.md` (import matching, no tag picking) and `frontend/README.md` if it describes import matching; verify no stale mention of Claude picking tags or reusing listed names remains (`grep`)
 
 ## 6. Comparison and wrap-up

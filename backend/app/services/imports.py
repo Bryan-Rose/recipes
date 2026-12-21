@@ -37,6 +37,15 @@ ingredients aren't grouped. Give every line under a heading the same group, and 
 and note "1-2 cups"), "optional", "plus more to serve", "about", "at room temperature". null if none.
   - ingredient is what you'd buy, named as the recipe names it: "all-purpose flour", "yellow onion", "kosher salt", \
 "unsalted butter", "whole milk". Sizes ("large"), freshness and temperature aren't part of it; they go in note.
+  - Freshness, state and packing aren't part of the ingredient either; put them in note: "fresh", "cooked", \
+"stale", "low-sodium", "packed in oil", "oil-packed". "Fresh mozzarella" is "mozzarella" with note "fresh".
+  - When a line uses a part of an ingredient (its leaves, zest or juice), name the ingredient you buy and put the \
+part in preparation: "fresh basil leaves" is "basil"; "zest of 1 lemon" is "lemon", preparation "zested"; "juice of \
+1 lemon" is "lemon", preparation "juiced".
+  - Leave out a generic word the name already implies: "parmesan", not "parmesan cheese"; "pecorino", not \
+"pecorino cheese".
+  - When a line offers a choice ("chicken or vegetable stock"), name the first option and put the rest in note: \
+"chicken stock", note "or vegetable stock".
   - Write every ingredient, measurement and preparation name short, lowercase and singular.
 - The app can't store amounts it can't express exactly. Make the nearest fit, and add one line per thing you \
 changed or left out to notes, so nothing is lost.
