@@ -1,0 +1,116 @@
+# Spec Delta
+
+## Purpose
+
+Turns pasted text, photos of cookbook pages or a web page into a recipe draft the user reviews before saving, with names
+matched to the collection by fixed rules rather than by Claude.
+
+## ADDED Requirements
+
+### Requirement: The import request carries no stored names
+An import request to Claude SHALL NOT contain any name stored in the ingredients, measurements, preparations, authors or
+tags tables. Its instructions SHALL be the same whatever the collection holds.
+
+#### Scenario: Stored names stay out of the request
+- **GIVEN** the collection has an ingredient "green onion", a measurement "cup", a preparation "minced", an author "Ana Roux" and a tag "weeknight"
+- **WHEN** the user imports pasted text
+- **THEN** none of those names appears in the request sent to Claude, unless the pasted text itself contains it
+
+#### Scenario: The instructions do not depend on the collection
+- **WHEN** the same text is imported against an empty collection and against a full one
+- **THEN** the two requests sent to Claude are identical
+
+### Requirement: Imports never set tags
+An import SHALL NOT set, suggest or create tags. The draft and the import response SHALL carry no tags, and the review
+screen SHALL start with no tags selected. The user MAY add tags on the review screen before saving.
+
+#### Scenario: An imported recipe starts untagged
+- **GIVEN** the collection has a tag "soups"
+- **WHEN** the user imports a soup recipe
+- **THEN** the review screen shows no tags selected
+
+#### Scenario: The user tags it before saving
+- **WHEN** the user picks the tag "soups" on the review screen and saves
+- **THEN** the saved recipe has the tag "soups"
+
+### Requirement: Drafts write units as full singular words
+A draft SHALL name each measurement as a full, lowercase, singular word, not an abbreviation.
+
+#### Scenario: An abbreviated unit
+- **WHEN** a recipe line reads "2 Tbsp olive oil"
+- **THEN** the draft's measurement is "tablespoon"
+
+#### Scenario: Single-letter units by their case
+- **WHEN** one recipe line reads "1 T sugar" and another "1 t salt"
+- **THEN** the first draft line's measurement is "tablespoon" and the second's is "teaspoon"
+
+### Requirement: Drafts measure counted pieces by the piece
+When a line counts pieces of an ingredient, the draft SHALL use the piece as the measurement and the ingredient as the
+name. When a line counts whole items, the draft SHALL use the measurement "whole".
+
+#### Scenario: Garlic cloves
+- **WHEN** a recipe line reads "3 cloves garlic, minced"
+- **THEN** the draft line has amount 3, measurement "clove", ingredient "garlic" and preparation "minced"
+
+#### Scenario: Whole items
+- **WHEN** a recipe line reads "2 large eggs"
+- **THEN** the draft line has amount 2, measurement "whole" and ingredient "egg"
+
+### Requirement: Drafts name the ingredient you buy
+A draft's ingredient SHALL name what is bought. Freshness, state and packing SHALL go in the line note. A part of an
+ingredient (its leaves, zest or juice) SHALL name the ingredient, with the part in the preparation. A generic word the
+name already implies SHALL be left out. When a line offers a choice, the draft SHALL name the first option and put the
+rest in the note.
+
+#### Scenario: Freshness in the note
+- **WHEN** a recipe line reads "8 oz fresh mozzarella"
+- **THEN** the draft line's ingredient is "mozzarella" and its note includes "fresh"
+
+#### Scenario: A part of an ingredient
+- **WHEN** a recipe line reads "zest of 1 lemon"
+- **THEN** the draft line's ingredient is "lemon" and its preparation is "zested"
+
+#### Scenario: An implied generic word
+- **WHEN** a recipe line reads "1/2 cup grated parmesan cheese"
+- **THEN** the draft line's ingredient is "parmesan"
+
+#### Scenario: A choice
+- **WHEN** a recipe line reads "4 cups chicken or vegetable stock"
+- **THEN** the draft line's ingredient is "chicken stock" and its note is "or vegetable stock"
+
+### Requirement: The server matches imported names
+For each imported ingredient, measurement, preparation and author name, the import response SHALL give the id of the
+existing row it matches under the name-matching rules (see `lookups`), or no id when none matches.
+
+#### Scenario: A plural name matches
+- **GIVEN** the collection has an ingredient "onion"
+- **WHEN** a draft line names the ingredient "onions"
+- **THEN** the import response gives that line the id of "onion"
+
+#### Scenario: A new name
+- **GIVEN** the collection has no ingredient matching "gochujang"
+- **WHEN** a draft line names "gochujang"
+- **THEN** the import response gives that line no ingredient id and keeps the name "gochujang"
+
+### Requirement: The review screen shows new names as pending
+The review screen SHALL select the matched row for each name the server matched, and SHALL show each unmatched name as
+new, to be created when the recipe is saved. Each distinct new name SHALL be created once, however many lines use it.
+
+#### Scenario: A new name used on two lines
+- **GIVEN** two draft lines name the new ingredient "gochujang"
+- **WHEN** the user saves the recipe without changing them
+- **THEN** one ingredient "gochujang" is created and both lines use it
+
+#### Scenario: The user picks an existing row instead
+- **GIVEN** a draft line shows the new ingredient "scallion"
+- **WHEN** the user picks the existing "green onion" for that line and saves
+- **THEN** no ingredient "scallion" is created and the line uses "green onion"
+
+### Requirement: An unmatched author is created only without a cookbook
+An imported author name that matches no author SHALL be shown as new on the review screen and created on save only when
+the recipe is saved without a cookbook.
+
+#### Scenario: Saved with a cookbook
+- **GIVEN** the draft's author "Ana Roux" matches no author
+- **WHEN** the user picks a cookbook and saves
+- **THEN** no author is created
