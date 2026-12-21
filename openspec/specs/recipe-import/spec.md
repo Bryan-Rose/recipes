@@ -1,11 +1,11 @@
-# Spec Delta
+# recipe-import Specification
 
 ## Purpose
 
 Turns pasted text, photos of cookbook pages or a web page into a recipe draft the user reviews before saving, with names
 matched to the collection by fixed rules rather than by Claude.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: The import request carries no stored names
 An import request to Claude SHALL NOT contain any name stored in the ingredients, measurements, preparations, authors or
@@ -55,6 +55,28 @@ name. When a line counts whole items, the draft SHALL use the measurement "whole
 #### Scenario: Whole items
 - **WHEN** a recipe line reads "2 large eggs"
 - **THEN** the draft line has amount 2, measurement "whole" and ingredient "egg"
+
+### Requirement: Drafts name the ingredient you buy
+A draft's ingredient SHALL name what is bought. Freshness, state and packing SHALL go in the line note. A part of an
+ingredient (its leaves, zest or juice) SHALL name the ingredient, with the part in the preparation. A generic word the
+name already implies SHALL be left out. When a line offers a choice, the draft SHALL name the first option and put the
+rest in the note.
+
+#### Scenario: Freshness in the note
+- **WHEN** a recipe line reads "8 oz fresh mozzarella"
+- **THEN** the draft line's ingredient is "mozzarella" and its note includes "fresh"
+
+#### Scenario: A part of an ingredient
+- **WHEN** a recipe line reads "zest of 1 lemon"
+- **THEN** the draft line's ingredient is "lemon" and its preparation is "zested"
+
+#### Scenario: An implied generic word
+- **WHEN** a recipe line reads "1/2 cup grated parmesan cheese"
+- **THEN** the draft line's ingredient is "parmesan"
+
+#### Scenario: A choice
+- **WHEN** a recipe line reads "4 cups chicken or vegetable stock"
+- **THEN** the draft line's ingredient is "chicken stock" and its note is "or vegetable stock"
 
 ### Requirement: The server matches imported names
 For each imported ingredient, measurement, preparation and author name, the import response SHALL give the id of the
