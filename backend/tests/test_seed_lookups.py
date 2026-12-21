@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 from app.models.ingredient import Ingredient
 from app.models.measurement import Measurement
 from app.models.recipe import Recipe
+from app.services.matching import match
 from scripts.init_db import seed
-from scripts.seed_lookups import INGREDIENTS, MEASUREMENTS, PREPARATIONS, seed_lookups
+from scripts.seed_lookups import INGREDIENTS, MEASUREMENT_ALIASES, MEASUREMENTS, PREPARATIONS, seed_lookups
 
 
 def test_lists_have_no_duplicates():
@@ -14,7 +15,13 @@ def test_lists_have_no_duplicates():
 
 
 def test_adds_everything_once(db_session: Session):
-    expected = {"measurements": len(MEASUREMENTS), "preparations": len(PREPARATIONS), "ingredients": len(INGREDIENTS)}
+    aliases = sum(len(names) for names in MEASUREMENT_ALIASES.values())
+    expected = {
+        "measurements": len(MEASUREMENTS),
+        "preparations": len(PREPARATIONS),
+        "ingredients": len(INGREDIENTS),
+        "measurement_aliases": aliases,
+    }
 
     assert seed_lookups(db_session) == expected
     assert seed_lookups(db_session) == dict.fromkeys(expected, 0)
@@ -53,3 +60,23 @@ def test_seed_lookups_leaves_committing_to_the_caller(db_session: Session):
     db_session.rollback()
 
     assert db_session.scalar(select(func.count()).select_from(Ingredient)) == 0
+
+
+def test_seeds_measurement_abbreviations(db_session: Session):
+    seed_lookups(db_session)
+
+    for name, unit in (("tbsp", "tablespoon"), ("tsp", "teaspoon"), ("oz", "ounce"), ("Lbs", "pound")):
+        found = match(db_session, Measurement, name)
+        assert found is not None and found.name == unit
+    for one_letter in ("T", "t"):
+        assert match(db_session, Measurement, one_letter) is None
+    assert all(len(alias) > 1 for aliases in MEASUREMENT_ALIASES.values() for alias in aliases)
+
+
+def test_skips_aliases_that_collide(db_session: Session):
+    db_session.add(Measurement(name="oz"))  # someone's own row
+    db_session.flush()
+
+    assert seed_lookups(db_session)["measurement_aliases"] == sum(len(names) for names in MEASUREMENT_ALIASES.values()) - 1
+    found = match(db_session, Measurement, "oz")
+    assert found is not None and found.name == "oz"

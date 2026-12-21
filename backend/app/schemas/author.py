@@ -1,4 +1,4 @@
-from app.schemas.lookup import LookupRead, LookupWrite
+from app.schemas.lookup import AliasedRead, LookupWrite
 
 
 class AuthorCreate(LookupWrite):
@@ -9,5 +9,5 @@ class AuthorUpdate(LookupWrite):
     pass
 
 
-class AuthorRead(LookupRead):
+class AuthorRead(AliasedRead):
     pass

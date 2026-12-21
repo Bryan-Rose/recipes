@@ -235,6 +235,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/authors/{author_id}/aliases/{alias_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Author Alias
+         * @description Removes one of this row's aliases. Recipes keep the rows they name.
+         */
+        delete: operations["delete_author_alias_authors__author_id__aliases__alias_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ingredients/": {
         parameters: {
             query?: never;
@@ -287,6 +307,26 @@ export interface paths {
          */
         post: operations["merge_ingredient_ingredients__ingredient_id__merge__into_id__post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredients/{ingredient_id}/aliases/{alias_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Ingredient Alias
+         * @description Removes one of this row's aliases. Recipes keep the rows they name.
+         */
+        delete: operations["delete_ingredient_alias_ingredients__ingredient_id__aliases__alias_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -349,6 +389,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/measurements/{measurement_id}/aliases/{alias_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Measurement Alias
+         * @description Removes one of this row's aliases. Recipes keep the rows they name.
+         */
+        delete: operations["delete_measurement_alias_measurements__measurement_id__aliases__alias_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/preparations/": {
         parameters: {
             query?: never;
@@ -401,6 +461,26 @@ export interface paths {
          */
         post: operations["merge_preparation_preparations__preparation_id__merge__into_id__post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preparations/{preparation_id}/aliases/{alias_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Preparation Alias
+         * @description Removes one of this row's aliases. Recipes keep the rows they name.
+         */
+        delete: operations["delete_preparation_alias_preparations__preparation_id__aliases__alias_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -962,6 +1042,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AliasRead */
+        AliasRead: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
         /** AuthConfig */
         AuthConfig: {
             /** Password Login */
@@ -986,6 +1073,8 @@ export interface components {
             name: string;
             /** Id */
             id: number;
+            /** Aliases */
+            aliases: components["schemas"]["AliasRead"][];
         };
         /** AuthorUpdate */
         AuthorUpdate: {
@@ -1189,11 +1278,25 @@ export interface components {
             name: string;
             /** Id */
             id: number;
+            /** Aliases */
+            aliases: components["schemas"]["AliasRead"][];
         };
         /** IngredientUpdate */
         IngredientUpdate: {
             /** Name */
             name: string;
+        };
+        /**
+         * LineAliases
+         * @description Imported names to remember as aliases of the rows the line picked: the review screen's "Always match" box.
+         */
+        LineAliases: {
+            /** Ingredient */
+            ingredient?: string | null;
+            /** Measurement */
+            measurement?: string | null;
+            /** Preparation */
+            preparation?: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1245,11 +1348,38 @@ export interface components {
             name: string;
             /** Id */
             id: number;
+            /** Aliases */
+            aliases: components["schemas"]["AliasRead"][];
         };
         /** MeasurementUpdate */
         MeasurementUpdate: {
             /** Name */
             name: string;
+        };
+        /**
+         * NewRecipeIngredient
+         * @description A line of POST /recipes, which can also save aliases. The nested line routes take the plain schema.
+         */
+        NewRecipeIngredient: {
+            /** Ingredient Id */
+            ingredient_id: number;
+            /** Measurement Id */
+            measurement_id: number;
+            /** Preparation Id */
+            preparation_id?: number | null;
+            /** Amount Numerator */
+            amount_numerator: number;
+            /**
+             * Amount Denominator
+             * @default 1
+             * @enum {integer}
+             */
+            amount_denominator: 1 | 2 | 3 | 4 | 8;
+            /** Group */
+            group?: string | null;
+            /** Note */
+            note?: string | null;
+            aliases?: components["schemas"]["LineAliases"] | null;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1315,6 +1445,8 @@ export interface components {
             name: string;
             /** Id */
             id: number;
+            /** Aliases */
+            aliases: components["schemas"]["AliasRead"][];
         };
         /** PreparationUpdate */
         PreparationUpdate: {
@@ -1355,7 +1487,7 @@ export interface components {
              * Recipe Ingredients
              * @default []
              */
-            recipe_ingredients: components["schemas"]["RecipeIngredientCreate"][];
+            recipe_ingredients: components["schemas"]["NewRecipeIngredient"][];
             /**
              * Tag Ids
              * @default []
@@ -1364,6 +1496,8 @@ export interface components {
             image?: components["schemas"]["ImageUpload"] | null;
             /** Import Id */
             import_id?: number | null;
+            /** Author Alias */
+            author_alias?: string | null;
         };
         /**
          * RecipeImport
@@ -2348,6 +2482,36 @@ export interface operations {
             };
         };
     };
+    delete_author_alias_authors__author_id__aliases__alias_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                author_id: number;
+                alias_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_ingredients_ingredients__get: {
         parameters: {
             query?: never;
@@ -2516,6 +2680,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IngredientRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_ingredient_alias_ingredients__ingredient_id__aliases__alias_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ingredient_id: number;
+                alias_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2708,6 +2902,36 @@ export interface operations {
             };
         };
     };
+    delete_measurement_alias_measurements__measurement_id__aliases__alias_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measurement_id: number;
+                alias_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_preparations_preparations__get: {
         parameters: {
             query?: never;
@@ -2876,6 +3100,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PreparationRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_preparation_alias_preparations__preparation_id__aliases__alias_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preparation_id: number;
+                alias_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

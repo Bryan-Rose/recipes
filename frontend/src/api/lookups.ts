@@ -75,6 +75,12 @@ function lookupHooks<T extends Lookup>(resource: string, usedBy: string) {
         mutationFn: ({ id, intoId }: { id: number; intoId: number }) =>
           api.post<T>(`${path}${id}/merge/${intoId}`, undefined).catch(mergeClash),
       }),
+
+    /** Removes one of row `id`'s aliases; tags have none. Recipes keep the rows they use. */
+    useDeleteAlias: () =>
+      useMutation({
+        mutationFn: ({ id, aliasId }: { id: number; aliasId: number }) => api.delete(`${path}${id}/aliases/${aliasId}`),
+      }),
   }
 }
 

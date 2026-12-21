@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { describeError } from '../api/errors'
 import type { Lookup } from '../api/types'
 import { Combobox } from './Combobox'
+import { canBeAlias, nameKey } from './drafts'
 
 interface LookupPickerProps<T extends Lookup> {
   label: string
@@ -15,6 +16,11 @@ interface LookupPickerProps<T extends Lookup> {
   noneLabel?: string
   /** A name to create on save (from an import), shown while nothing is picked. */
   pendingName?: string
+  /**
+   * The imported name a pick replaced, and whether to remember it as an alias of the picked row. The box shows
+   * only for a row the name doesn't already match, and never for a one-letter name.
+   */
+  alias?: { name: string; checked: boolean; onChange: (checked: boolean) => void }
 }
 
 /**
@@ -31,10 +37,13 @@ export function LookupPicker<T extends Lookup>({
   disabled,
   noneLabel,
   pendingName,
+  alias,
 }: LookupPickerProps<T>) {
   const [adding, setAdding] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const inputId = useId()
+  const picked = value === null ? undefined : options?.find((option) => option.id === value)
+  const offerAlias = alias && picked && canBeAlias(alias.name) && nameKey(alias.name) !== nameKey(picked.name)
   // Bumped by a pick and on unmount: a create resolving after either must not pick, here or in a row that replaced this one.
   const attempt = useRef(0)
   useEffect(
@@ -90,6 +99,13 @@ export function LookupPicker<T extends Lookup>({
         <p className="error-box" style={{ marginTop: '0.4rem' }}>
           {error}
         </p>
+      )}
+
+      {offerAlias && (
+        <label className="row picker__pending">
+          <input type="checkbox" checked={alias.checked} disabled={disabled} onChange={(event) => alias.onChange(event.target.checked)} />
+          Always match “{alias.name}” to this
+        </label>
       )}
 
       {value === null && pendingName && (

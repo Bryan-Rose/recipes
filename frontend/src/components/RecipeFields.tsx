@@ -12,9 +12,11 @@ interface RecipeFieldsProps {
   /** An imported author's name to add on save, until another author (or none) is picked. */
   pendingAuthor?: string
   onPickAuthor?: () => void
+  /** The "Always match" box for the imported author's name, once a pick replaced it. */
+  authorAlias?: { name: string; checked: boolean; onChange: (checked: boolean) => void }
 }
 
-export function RecipeFields({ value, onChange, pendingAuthor, onPickAuthor }: RecipeFieldsProps) {
+export function RecipeFields({ value, onChange, pendingAuthor, onPickAuthor, authorAlias }: RecipeFieldsProps) {
   const { data: cookbooks } = useCookbooks()
   const { data: authors } = useAuthors()
   const createAuthor = useCreateAuthor()
@@ -88,6 +90,7 @@ export function RecipeFields({ value, onChange, pendingAuthor, onPickAuthor }: R
               onPickAuthor?.()
             }}
             pendingName={pendingAuthor}
+            alias={authorAlias}
             onCreate={(name) => createAuthor.mutateAsync(name)}
             noneLabel="None"
           />

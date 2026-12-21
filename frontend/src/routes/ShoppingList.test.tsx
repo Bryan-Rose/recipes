@@ -8,7 +8,7 @@ import type { ShoppingList } from '../api/types'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 
-const cup = { id: 1, name: 'cup' }
+const cup = { id: 1, name: 'cup', aliases: [] }
 const list: ShoppingList = {
   recipes: [
     { recipe_id: 7, name: 'Pancakes', servings: 6, recipe_servings: 4, batches: 1 },
@@ -16,11 +16,11 @@ const list: ShoppingList = {
   ],
   lines: [
     // ⅓ + ⅛ cup: no eighth or third matches, so it rounds.
-    { ingredient: { id: 1, name: 'butter' }, measurement: cup, amount_numerator: 11, amount_denominator: 24, checked: false },
-    { ingredient: { id: 2, name: 'flour' }, measurement: cup, amount_numerator: 3, amount_denominator: 2, checked: true },
+    { ingredient: { id: 1, name: 'butter', aliases: [] }, measurement: cup, amount_numerator: 11, amount_denominator: 24, checked: false },
+    { ingredient: { id: 2, name: 'flour', aliases: [] }, measurement: cup, amount_numerator: 3, amount_denominator: 2, checked: true },
     {
-      ingredient: { id: 3, name: 'salt' },
-      measurement: { id: 2, name: 'to taste' },
+      ingredient: { id: 3, name: 'salt', aliases: [] },
+      measurement: { id: 2, name: 'to taste', aliases: [] },
       amount_numerator: 1,
       amount_denominator: 1,
       checked: false,

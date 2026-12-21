@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import App from '../App'
 import type { RecipeCreate, RecipeImport } from '../api/types'
@@ -532,4 +532,81 @@ it('can use one of the page photos as the recipe image, or none', async () => {
   expect(await screen.findByRole('img', { name: 'Recipe photo' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Save recipe' }))
   expect((await saved())[0].image).toEqual({ full: 'full:jpeg:p2.jpg', thumb: 'thumb:jpeg:p2.jpg' })
+})
+
+describe('the "Always match" box', () => {
+  const line = {
+    ...{ amount_numerator: 2, amount_denominator: 1, measurement: 'T', ingredient: 'scallion', preparation: 'chopped finely', group: null, note: null },
+    ...{ ingredient_id: null, measurement_id: null, preparation_id: null },
+  }
+  const box = (name: string) => screen.queryByRole('checkbox', { name: `Always match “${name}” to this` })
+
+  async function review(imported: Partial<RecipeImport> = {}) {
+    const saved: RecipeCreate[] = []
+    server.use(
+      http.get('/api/ingredients/', () => HttpResponse.json([{ id: 1, name: 'green onion', aliases: [] }])),
+      http.get('/api/measurements/', () => HttpResponse.json([{ id: 2, name: 'tablespoon', aliases: [] }])),
+      http.get('/api/preparations/', () => HttpResponse.json([{ id: 3, name: 'chopped', aliases: [] }])),
+      http.get('/api/authors/', () => HttpResponse.json([{ id: 4, name: 'Melissa Clark', aliases: [] }])),
+      http.post('/api/imports/text', () => HttpResponse.json({ ...draft, ingredients: [line], ...imported })),
+      http.post('/api/recipes/', async ({ request }) => {
+        saved.push((await request.json()) as RecipeCreate)
+        return HttpResponse.json({ id: 7 }, { status: 201 })
+      }),
+      http.get('/api/recipes/7', () => HttpResponse.json({ detail: 'not under test' }, { status: 404 })),
+    )
+    const user = await readRecipe()
+    await screen.findByRole('heading', { name: 'Review import' })
+    // Settle the measurement and preparation, which have no box: "T" is one letter, and None and Don't add pick nothing.
+    await choose(user, screen.getByLabelText('Measurement'), 'tablespoon')
+    expect(box('T')).not.toBeInTheDocument()
+    await user.click(within(screen.getByText(/New: “chopped finely”/)).getByRole('button', { name: 'Don’t add' }))
+    expect(box('chopped finely')).not.toBeInTheDocument()
+    await user.click(screen.getByLabelText('Preparation'))
+    await user.click(await screen.findByRole('option', { name: 'None' }))
+    expect(box('chopped finely')).not.toBeInTheDocument()
+    return { user, saved }
+  }
+
+  async function save(user: UserEvent, saved: RecipeCreate[]) {
+    await user.click(screen.getByRole('button', { name: 'Save recipe' }))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(await screen.findByText(/Couldn.t load this recipe/)).toBeInTheDocument()
+    return saved[0]
+  }
+
+  it('saves a ticked name as an alias of the row picked for it', async () => {
+    const { user, saved } = await review()
+
+    expect(box('scallion')).not.toBeInTheDocument() // still pending
+    await choose(user, screen.getByLabelText('Ingredient'), 'green', 'green onion')
+    expect(box('scallion')).not.toBeChecked()
+    await user.click(box('scallion')!)
+
+    const body = await save(user, saved)
+    expect(body.recipe_ingredients).toMatchObject([{ ingredient_id: 1, measurement_id: 2, preparation_id: null, aliases: { ingredient: 'scallion' } }])
+  })
+
+  it('saves no alias when left unticked, or unticked by another pick', async () => {
+    const { user, saved } = await review()
+
+    await choose(user, screen.getByLabelText('Ingredient'), 'green', 'green onion')
+    await user.click(box('scallion')!)
+    await choose(user, screen.getByLabelText('Ingredient'), 'green', 'green onion')
+    expect(box('scallion')).not.toBeChecked()
+
+    const body = await save(user, saved)
+    expect(body.recipe_ingredients[0].aliases).toEqual({})
+  })
+
+  it('saves an author picked in place of the imported one', async () => {
+    const { user, saved } = await review({ author: 'Melissa A. Clark' })
+
+    await choose(user, screen.getByLabelText('Ingredient'), 'green', 'green onion')
+    await choose(user, screen.getByLabelText('Author'), 'Melissa', 'Melissa Clark')
+    await user.click(box('Melissa A. Clark')!)
+
+    const body = await save(user, saved)
+    expect(body).toMatchObject({ author_id: 4, author_alias: 'Melissa A. Clark' })
+  })
 })

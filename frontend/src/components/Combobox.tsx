@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 
 import type { Lookup } from '../api/types'
-import { matchName } from './drafts'
+import { matchAlias, matchName, nameKey } from './drafts'
 
 interface ComboboxProps {
   /** For a <label htmlFor>; or give aria-label. */
@@ -51,14 +51,20 @@ export function Combobox({
   if (noneLabel !== undefined && needle === '') items.push({ label: noneLabel, pick: () => onChange(null) })
   // The same name by case or singular/plural ("carrot" finds "Carrots"), listed even when the text isn't part of it.
   const match = needle === '' ? undefined : matchName(options ?? [], needle)
+  // Found through an alias: "green onion (scallion)".
+  const alias = match && nameKey(match.name) !== nameKey(needle) ? matchAlias([match], needle)?.alias : undefined
+  let exact = -1
   for (const option of options ?? []) {
-    if (option === match || option.name.toLowerCase().includes(needle)) items.push({ label: option.name, pick: () => onChange(option.id) })
+    if (option === match) exact = items.length
+    if (option === match || option.name.toLowerCase().includes(needle)) {
+      const label = option === match && alias ? `${option.name} (${alias})` : option.name
+      items.push({ label, pick: () => onChange(option.id) })
+    }
   }
   if (onCreate && needle !== '' && !match) {
     const name = query!.trim()
     items.push({ label: `Add “${name}”`, pick: () => onCreate(name) })
   }
-  const exact = match ? items.findIndex((item) => item.label === match.name) : -1
   const current = Math.min(active ?? Math.max(0, exact), items.length - 1)
   const optionId = (index: number) => `${listId}-${index}`
 

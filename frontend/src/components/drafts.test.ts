@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RecipeDraft } from '../api/types'
-import { emptyIngredient, fromImport, groupsOf, isComplete, isFilled, matchName, moveItem, nameKey, toLine } from './drafts'
+import { canBeAlias, emptyIngredient, fromImport, groupsOf, isComplete, isFilled, matchName, moveItem, nameKey, toLine } from './drafts'
 import matching from '../test/name-matching.json'
 
 describe('isComplete', () => {
@@ -85,6 +85,7 @@ describe('fromImport', () => {
       group: 'Base',
       note: 'about',
       pending: { ingredient: 'shallot' },
+      imported: { ingredient: 'shallot' }, // kept for the "Always match" box once a pick replaces it
     })
     expect(isFilled(row)).toBe(true)
     expect(isComplete(row)).toBe(false)
@@ -124,10 +125,24 @@ describe('nameKey', () => {
   })
 })
 
+describe('canBeAlias', () => {
+  it.each([
+    ['scallion', true],
+    ['oz', true],
+    ['T', false],
+    ['t ', false],
+    ['-t', false],
+    ['1 T', false],
+  ])('%s is %s', (name, expected) => {
+    expect(canBeAlias(name)).toBe(expected)
+  })
+})
+
 describe('matchName', () => {
   // Shared with the backend's pytest, so the pickers and imports match names the same way.
-  it.each(matching.cases)('$name in $stored is $matches', ({ name, stored, matches }) => {
-    const rows = stored.map((stored, index) => ({ id: index + 1, name: stored }))
+  it.each(matching.cases)('$name in $stored is $matches', ({ name, stored, matches, ...rest }) => {
+    const aliases: Partial<Record<string, string[]>> = ('aliases' in rest && rest.aliases) || {}
+    const rows = stored.map((stored, index) => ({ id: index + 1, name: stored, aliases: (aliases[stored] ?? []).map((name, id) => ({ id, name })) }))
     expect(matchName(rows, name)?.name ?? null).toBe(matches)
   })
 

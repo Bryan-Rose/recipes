@@ -53,6 +53,12 @@ export interface IngredientDraft {
   note: string | null
   /** Imported names that match no existing row, by field; the row is created when the recipe is saved. */
   pending?: Partial<Record<LookupKind, string>>
+  /** Each pending name as imported, kept after a pick replaces it, for the "Always match" box. */
+  imported?: Partial<Record<LookupKind, string>>
+  /** The ticked "Always match" boxes: save the imported name as an alias of the picked row. A new pick unticks. */
+  remember?: Partial<Record<LookupKind, boolean>>
+  /** What `remember` saves, filled in on save. */
+  aliases?: Partial<Record<LookupKind, string>>
 }
 
 export type LookupKind = 'ingredient' | 'measurement' | 'preparation'
@@ -129,14 +135,27 @@ export function nameKey(name: string): string {
   return word
 }
 
-/** An existing row of the same name: by case, else the oldest (lowest id) with the same nameKey. */
+/** An existing row of the same name: by case, else the oldest (lowest id) with the same nameKey, else one with an alias of that key. */
 export function matchName<T extends Lookup>(items: readonly T[], name: string): T | undefined {
   const key = nameKey(name)
   return (
     findByName(items, name) ??
-    items.filter((item) => nameKey(item.name) === key).reduce<T | undefined>((oldest, item) => (oldest && oldest.id < item.id ? oldest : item), undefined)
+    items.filter((item) => nameKey(item.name) === key).reduce<T | undefined>((oldest, item) => (oldest && oldest.id < item.id ? oldest : item), undefined) ??
+    matchAlias(items, name)?.item
   )
 }
+
+/** The row with an alias that matches `name`, and that alias. The server keeps alias keys unique within a kind. */
+export function matchAlias<T extends Lookup>(items: readonly T[], name: string): { item: T; alias: string } | undefined {
+  const key = nameKey(name)
+  for (const item of items) {
+    const alias = item.aliases?.find((alias) => nameKey(alias.name) === key)
+    if (alias) return { item, alias: alias.name }
+  }
+}
+
+/** No alias may have fewer than two letters: matching ignores case, so "t" would also catch "T". */
+export const canBeAlias = (name: string) => (nameKey(name).match(/\p{L}/gu)?.length ?? 0) >= 2
 
 /** An imported draft as form state: the server's matched ids applied, each unmatched name left pending, and no tags. */
 export function fromImport(draft: RecipeDraft, sourceUrl: string | null = null): RecipeInitial {
@@ -172,6 +191,7 @@ export function fromImport(draft: RecipeDraft, sourceUrl: string | null = null):
         group: line.group,
         note: line.note,
         pending,
+        imported: { ...pending },
       }
     }),
     requirements: draft.requirements,

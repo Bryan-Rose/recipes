@@ -6,6 +6,7 @@ from pathlib import Path
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 
+from app.models import Author, Ingredient, Measurement, Preparation
 from app.models.imports import RecipeImportRecord
 from app.models.recipe import Recipe, RecipeIngredient, Requirement, Step, Tag
 from app.models.shopping import ShoppingListRecipe
@@ -21,7 +22,7 @@ from app.schemas.recipes import (
     StepCreate,
     StepOrder,
 )
-from app.services import images
+from app.services import images, lookups
 
 _RECIPE_LOAD_OPTIONS = [
     selectinload(Recipe.steps),
@@ -34,7 +35,7 @@ _RECIPE_LOAD_OPTIONS = [
     selectinload(Recipe.recipe_ingredients).selectinload(RecipeIngredient.measurement),
 ]
 
-_EXCLUDE_NESTED = ["steps", "requirements", "recipe_ingredients", "tag_ids", "image", "import_id"]
+_EXCLUDE_NESTED = ["steps", "requirements", "recipe_ingredients", "tag_ids", "image", "import_id", "author_alias"]
 
 
 class UnknownTagError(Exception):
@@ -94,8 +95,9 @@ def create_recipe(db: Session, recipe_in: RecipeCreate, created_user_id: int, im
     db_model.created_user_id = created_user_id
     db_model.steps = [Step(**step.model_dump()) for step in recipe_in.steps]
     db_model.requirements = [Requirement(**req.model_dump()) for req in recipe_in.requirements]
-    db_model.recipe_ingredients = [_reduce(RecipeIngredient(**ing.model_dump())) for ing in recipe_in.recipe_ingredients]
+    db_model.recipe_ingredients = [_reduce(RecipeIngredient(**ing.model_dump(exclude={"aliases"}))) for ing in recipe_in.recipe_ingredients]
     db_model.tags = _get_tags(db, recipe_in.tag_ids)
+    _add_aliases(db, recipe_in)
     db.add(db_model)
     if recipe_in.import_id is not None:
         db.flush()  # for the recipe's id
@@ -112,6 +114,26 @@ def create_recipe(db: Session, recipe_in: RecipeCreate, created_user_id: int, im
     images.commit(db, images_dir, db_model.image)
     db.refresh(db_model)
     return db_model
+
+
+def _add_aliases(db: Session, recipe_in: RecipeCreate) -> None:
+    """The names the review screen was told to remember, saved (or refused) with the recipe."""
+    try:
+        if recipe_in.author_alias is not None and recipe_in.author_id is not None:
+            lookups.add_alias(db, Author, recipe_in.author_id, recipe_in.author_alias)
+        for line in recipe_in.recipe_ingredients:
+            if line.aliases is None:
+                continue
+            for model, row_id, name in (
+                (Ingredient, line.ingredient_id, line.aliases.ingredient),
+                (Measurement, line.measurement_id, line.aliases.measurement),
+                (Preparation, line.preparation_id, line.aliases.preparation),
+            ):
+                if name is not None and row_id is not None:
+                    lookups.add_alias(db, model, row_id, name)
+    except lookups.AliasConflictError, lookups.ShortAliasError:
+        db.rollback()
+        raise
 
 
 def update_recipe(db: Session, recipe: Recipe, recipe_in: RecipeUpdate) -> Recipe:

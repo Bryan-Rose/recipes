@@ -6,13 +6,35 @@ import unicodedata
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Author, Ingredient, Measurement, Preparation
+from app.models import (
+    Author,
+    AuthorAlias,
+    Ingredient,
+    IngredientAlias,
+    Measurement,
+    MeasurementAlias,
+    Preparation,
+    PreparationAlias,
+)
 
 Lookup = Ingredient | Measurement | Preparation | Author
+Alias = IngredientAlias | MeasurementAlias | PreparationAlias | AuthorAlias
+
+# Each kind's alias table. Tags have none.
+ALIASES: dict[type, type[Alias]] = {
+    Ingredient: IngredientAlias,
+    Measurement: MeasurementAlias,
+    Preparation: PreparationAlias,
+    Author: AuthorAlias,
+}
 
 
 def name_key(name: str) -> str:
-    """The name lower-cased and trimmed, without accents, hyphens as spaces, and its last word singular."""
+    """The name lower-cased and trimmed, without accents, hyphens as spaces, and its last word singular.
+
+    Alias rows store this as their key: changing the rules needs a migration that recomputes every alias key and
+    resolves any collisions the new rules create.
+    """
     text = unicodedata.normalize("NFKD", name.strip().lower())
     word = "".join(c for c in text if not unicodedata.combining(c)).replace("-", " ")
     # Not a dictionary: just enough for a plural and its singular to meet ("glass" stays "glass").
@@ -26,9 +48,13 @@ def name_key(name: str) -> str:
 
 
 def match[T: Lookup](db: Session, model: type[T], name: str) -> T | None:
-    """The row named `name` ignoring case (the NOCASE column), else the oldest whose name_key is the same."""
+    """The row named `name` ignoring case (the NOCASE column), else the oldest whose name_key is the same, else the
+    one with an alias of that key. No alias shares a key with a row name, so the order only saves queries."""
     if exact := db.scalars(select(model).where(model.name == name.strip())).first():
         return exact
     key = name_key(name)
     # shortcut: scans the kind's names on each call; fine at a few thousand rows, preload them for bulk imports.
-    return next((row for row in db.scalars(select(model).order_by(model.id)) if name_key(row.name) == key), None)
+    if row := next((row for row in db.scalars(select(model).order_by(model.id)) if name_key(row.name) == key), None):
+        return row
+    alias = ALIASES[model]
+    return db.scalars(select(model).join(alias, alias.row_id == model.id).where(alias.key == key)).first()

@@ -28,7 +28,7 @@ from app.schemas.recipes import (
     StepUpdate,
 )
 from app.services import recipes as recipes_service
-from app.services.lookups import delete_item, update_item
+from app.services.lookups import AliasConflictError, ShortAliasError, delete_item, update_item
 
 recipe_router = APIRouter(prefix="/recipes", tags=["recipes"])
 step_router = APIRouter(prefix="/recipes/{recipe_id}/steps", tags=["steps"])
@@ -65,6 +65,12 @@ def create_recipe(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Unknown tag ids: {e.args[0]}")
     except recipes_service.UnknownImportError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Unknown import, or a recipe was already saved from it")
+    except AliasConflictError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An alias matches another row or alias")
+    except ShortAliasError:
+        # Same body shape as a schema validation 422, which is what OpenAPI documents.
+        msg = "An alias needs at least two letters"
+        raise RequestValidationError([{"type": "value_error", "loc": ("body", "aliases"), "msg": msg, "input": None}])
 
 
 @recipe_router.patch("/{recipe_id}", response_model=RecipeRead)

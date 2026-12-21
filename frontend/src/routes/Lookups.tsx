@@ -94,6 +94,7 @@ function LookupRow({ item, others, hooks, deleteNote }: LookupRowProps) {
   return (
     <Row
       name={item.name}
+      extra={item.aliases?.length ? <AliasList item={item} hooks={hooks} /> : undefined}
       confirmText={`Delete “${item.name}”?${deleteNote} This cannot be undone.`}
       onDelete={() => remove.mutate(item.id)}
       deleting={remove.isPending}
@@ -111,6 +112,38 @@ function LookupRow({ item, others, hooks, deleteNote }: LookupRowProps) {
         </>
       )}
     />
+  )
+}
+
+/** The other names that find this row; each can be removed, which changes no recipe. */
+function AliasList({ item, hooks }: { item: Lookup; hooks: Hooks }) {
+  const remove = hooks.useDeleteAlias()
+  return (
+    <div className="stack">
+      <div className="row">
+        <span className="muted">Also matches:</span>
+        <ul className="row alias-list" aria-label={`Aliases of ${item.name}`}>
+          {item.aliases?.map((alias) => (
+            <li key={alias.id} className="row">
+              {alias.name}
+              <button
+                type="button"
+                className="ghost"
+                aria-label={`Remove alias “${alias.name}”`}
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (confirm(`Stop matching “${alias.name}” to “${item.name}”? Recipes keep what they use.`))
+                    remove.mutate({ id: item.id, aliasId: alias.id })
+                }}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {remove.error != null && <p className="error-box">{describeError(remove.error)}</p>}
+    </div>
   )
 }
 
@@ -287,6 +320,8 @@ function ItemList({ label, children }: { label: string; children: ReactNode[] })
 interface RowProps {
   name: string
   detail?: string
+  /** Shown under the name, whether or not the row is being edited. */
+  extra?: ReactNode
   confirmText: string
   onDelete: () => void
   deleting: boolean
@@ -294,7 +329,7 @@ interface RowProps {
   editor: (close: () => void) => ReactNode
 }
 
-function Row({ name, detail, confirmText, onDelete, deleting, deleteError, editor }: RowProps) {
+function Row({ name, detail, extra, confirmText, onDelete, deleting, deleteError, editor }: RowProps) {
   const [editing, setEditing] = useState(false)
 
   return (
@@ -320,6 +355,7 @@ function Row({ name, detail, confirmText, onDelete, deleting, deleteError, edito
           </button>
         </div>
       </div>
+      {extra}
       {editing && editor(() => setEditing(false))}
       {deleteError != null && <p className="error-box">{describeError(deleteError)}</p>}
     </li>

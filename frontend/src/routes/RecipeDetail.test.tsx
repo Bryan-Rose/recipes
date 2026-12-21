@@ -8,7 +8,7 @@ import type { Recipe } from '../api/types'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 
-const cup = { id: 1, name: 'cup' }
+const cup = { id: 1, name: 'cup', aliases: [] }
 const recipe: Recipe = {
   id: 7,
   name: 'Pancakes',
@@ -20,8 +20,8 @@ const recipe: Recipe = {
   requirements: [],
   tags: [],
   recipe_ingredients: [
-    { id: 1, amount_numerator: 1, amount_denominator: 2, ingredient: { id: 1, name: 'milk' }, measurement: cup, preparation: null, group: null, note: null },
-    { id: 2, amount_numerator: 1, amount_denominator: 3, ingredient: { id: 2, name: 'sugar' }, measurement: cup, preparation: null, group: null, note: null },
+    { id: 1, amount_numerator: 1, amount_denominator: 2, ingredient: { id: 1, name: 'milk', aliases: [] }, measurement: cup, preparation: null, group: null, note: null },
+    { id: 2, amount_numerator: 1, amount_denominator: 3, ingredient: { id: 2, name: 'sugar', aliases: [] }, measurement: cup, preparation: null, group: null, note: null },
   ],
 }
 
@@ -78,7 +78,7 @@ it('shows ingredient groups as headings where the group changes, with each line 
 
 it('links to the author of a recipe without a cookbook', async () => {
   signedIn()
-  show({ ...recipe, author_id: 3, author: { id: 3, name: 'Ana Roux' } })
+  show({ ...recipe, author_id: 3, author: { id: 3, name: 'Ana Roux', aliases: [] } })
   expect(await screen.findByRole('link', { name: 'Ana Roux' })).toHaveAttribute('href', '/authors/3')
 })
 
@@ -106,18 +106,18 @@ describe('serving scaler', () => {
 
   it('shows "to taste" without an amount, at any servings', async () => {
     const user = userEvent.setup()
-    const toTaste = { id: 9, name: 'to taste' }
+    const toTaste = { id: 9, name: 'to taste', aliases: [] }
     show({
       ...recipe,
       recipe_ingredients: [
-        { id: 3, amount_numerator: 1, amount_denominator: 1, ingredient: { id: 3, name: 'salt' }, measurement: toTaste, preparation: null, group: null, note: null },
+        { id: 3, amount_numerator: 1, amount_denominator: 1, ingredient: { id: 3, name: 'salt', aliases: [] }, measurement: toTaste, preparation: null, group: null, note: null },
         {
           id: 4,
           amount_numerator: 2,
           amount_denominator: 1,
-          ingredient: { id: 4, name: 'chives' },
+          ingredient: { id: 4, name: 'chives', aliases: [] },
           measurement: toTaste,
-          preparation: { id: 1, name: 'minced' },
+          preparation: { id: 1, name: 'minced', aliases: [] },
           group: null,
           note: null,
         },

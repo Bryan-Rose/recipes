@@ -1,4 +1,4 @@
-from app.schemas.lookup import LookupRead, LookupWrite
+from app.schemas.lookup import AliasedRead, LookupWrite
 
 
 class IngredientCreate(LookupWrite):
@@ -9,5 +9,5 @@ class IngredientUpdate(LookupWrite):
     pass
 
 
-class IngredientRead(LookupRead):
+class IngredientRead(AliasedRead):
     pass

@@ -271,7 +271,7 @@ describe('recipe editor when a save fails', () => {
 })
 
 describe('ingredient editor', () => {
-  const lookup = { id: 1, name: 'leek' }
+  const lookup = { id: 1, name: 'leek', aliases: [] }
   const withIngredient: Recipe = {
     ...recipe,
     recipe_ingredients: [{ id: 5, ingredient: lookup, measurement: lookup, preparation: lookup, amount_numerator: 2, amount_denominator: 1, group: null, note: null }],
@@ -307,7 +307,7 @@ describe('ingredient editor', () => {
       http.get('/api/ingredients/', () => HttpResponse.json(ingredients)),
       http.post('/api/ingredients/', async () => {
         await saved
-        ingredients.push({ id: 2, name: 'onion' })
+        ingredients.push({ id: 2, name: 'onion', aliases: [] })
         return HttpResponse.json(ingredients[1], { status: 201 })
       }),
     )
@@ -331,7 +331,7 @@ describe('ingredient editor', () => {
       http.get('/api/ingredients/', () => HttpResponse.json(ingredients)),
       http.post('/api/ingredients/', async () => {
         await saved
-        ingredients.push({ id: 2, name: 'onion' })
+        ingredients.push({ id: 2, name: 'onion', aliases: [] })
         created = true
         return HttpResponse.json(ingredients[1], { status: 201 })
       }),
@@ -414,7 +414,7 @@ describe('ingredient editor', () => {
 })
 
 describe('ingredient amounts and preparation', () => {
-  const lookup = { id: 1, name: 'leek' }
+  const lookup = { id: 1, name: 'leek', aliases: [] }
 
   beforeEach(() => {
     server.use(
@@ -475,7 +475,7 @@ describe('ingredient amounts and preparation', () => {
 })
 
 describe('ingredient group and note', () => {
-  const lookup = { id: 1, name: 'leek' }
+  const lookup = { id: 1, name: 'leek', aliases: [] }
   const grouped: Recipe = {
     ...recipe,
     recipe_ingredients: [
@@ -526,9 +526,9 @@ describe('recipe author', () => {
   beforeEach(() => {
     server.use(
       http.get('/api/cookbooks/', () =>
-        HttpResponse.json([{ id: 3, name: 'Soups', author: { id: 1, name: 'Bo' }, created_at: '', recipe_count: 0, image: null }]),
+        HttpResponse.json([{ id: 3, name: 'Soups', author: { id: 1, name: 'Bo', aliases: [] }, created_at: '', recipe_count: 0, image: null }]),
       ),
-      http.get('/api/authors/', () => HttpResponse.json([{ id: 2, name: 'Ana Roux' }])),
+      http.get('/api/authors/', () => HttpResponse.json([{ id: 2, name: 'Ana Roux', aliases: [] }])),
     )
   })
 
@@ -541,7 +541,7 @@ describe('recipe author', () => {
       }),
     )
     const user = userEvent.setup()
-    renderWithProviders(<EditRecipeForm recipe={{ ...recipe, author_id: 2, author: { id: 2, name: 'Ana Roux' } }} />)
+    renderWithProviders(<EditRecipeForm recipe={{ ...recipe, author_id: 2, author: { id: 2, name: 'Ana Roux', aliases: [] } }} />)
 
     await waitFor(() => expect(screen.getByLabelText('Author')).toHaveValue('Ana Roux'))
     await choose(user, screen.getByLabelText('Cookbook'), 'Soups — Bo')
@@ -583,7 +583,7 @@ describe('recipe details form', () => {
   it('loads the recipe tags, is clean until they change, and saves them', async () => {
     let sent: unknown
     server.use(
-      http.get('/api/tags/', () => HttpResponse.json([{ id: 1, name: 'Dinner' }, { id: 2, name: 'Quick' }])),
+      http.get('/api/tags/', () => HttpResponse.json([{ id: 1, name: 'Dinner', aliases: [] }, { id: 2, name: 'Quick', aliases: [] }])),
       http.patch('/api/recipes/7', async ({ request }) => {
         sent = await request.json()
         return HttpResponse.json(recipe)
@@ -591,7 +591,7 @@ describe('recipe details form', () => {
     )
     const user = userEvent.setup()
     // Out of id order, as the API may return them; re-adding a removed tag must not count as a change.
-    const tagged = { ...recipe, tags: [{ id: 2, name: 'Quick' }, { id: 1, name: 'Dinner' }] }
+    const tagged = { ...recipe, tags: [{ id: 2, name: 'Quick', aliases: [] }, { id: 1, name: 'Dinner', aliases: [] }] }
     renderWithProviders(<EditRecipeForm recipe={tagged} />)
 
     await user.click(await screen.findByRole('button', { name: 'Remove tag Quick' }))
@@ -668,12 +668,12 @@ describe('reordering steps', () => {
 })
 
 describe('reordering equipment and ingredients', () => {
-  const unit = { id: 1, name: 'cup' }
+  const unit = { id: 1, name: 'cup', aliases: [] }
   const line = (id: number, name: string) => ({
     id,
     amount_numerator: 1,
     amount_denominator: 1 as const,
-    ingredient: { id, name },
+    ingredient: { id, name, aliases: [] },
     measurement: unit,
     preparation: null,
     group: null,
@@ -745,7 +745,7 @@ describe('reordering equipment and ingredients', () => {
 })
 
 describe('leaving the recipe editor', () => {
-  const lookup = { id: 1, name: 'leek' }
+  const lookup = { id: 1, name: 'leek', aliases: [] }
   const withIngredient: Recipe = {
     ...recipe,
     recipe_ingredients: [{ id: 5, ingredient: lookup, measurement: lookup, preparation: null, amount_numerator: 2, amount_denominator: 1, group: null, note: null }],

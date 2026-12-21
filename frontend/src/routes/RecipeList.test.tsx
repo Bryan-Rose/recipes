@@ -9,7 +9,7 @@ import { choose } from '../test/combobox'
 import { renderWithProviders } from '../test/render'
 import { server, signedIn } from '../test/server'
 
-const author = { id: 1, name: 'Julia Child' }
+const author = { id: 1, name: 'Julia Child', aliases: [] }
 const mastering: Cookbook = { id: 5, name: 'Mastering', created_at: '2026-01-01T00:00:00Z', author, recipe_count: 2, image: null }
 const baking: Cookbook = { id: 6, name: 'Baking', created_at: '2026-01-01T00:00:00Z', author, recipe_count: 1, image: null }
 
@@ -32,8 +32,8 @@ function recipe(id: number, name: string, extra: Partial<RecipeSummary>): Recipe
   }
 }
 
-const dinner = { id: 1, name: 'Dinner' }
-const quick = { id: 2, name: 'Quick' }
+const dinner = { id: 1, name: 'Dinner', aliases: [] }
+const quick = { id: 2, name: 'Quick', aliases: [] }
 
 const recipes = [
   recipe(1, 'Stew', { cookbook: mastering, tags: [dinner], ingredient_names: ['Beef', 'Red wine'], step_count: 3, active_cook_time: 30, inactive_cook_time: 120, created_at: '2026-03-01T00:00:00Z' }),

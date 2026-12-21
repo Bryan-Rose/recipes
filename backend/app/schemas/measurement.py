@@ -1,4 +1,4 @@
-from app.schemas.lookup import LookupRead, LookupWrite
+from app.schemas.lookup import AliasedRead, LookupWrite
 
 
 class MeasurementCreate(LookupWrite):
@@ -9,5 +9,5 @@ class MeasurementUpdate(LookupWrite):
     pass
 
 
-class MeasurementRead(LookupRead):
+class MeasurementRead(AliasedRead):
     pass

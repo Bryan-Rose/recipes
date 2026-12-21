@@ -16,3 +16,16 @@ class LookupRead(LookupWrite):
 
     id: int
     name: str
+
+
+class AliasRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+
+class AliasedRead(LookupRead):
+    """A lookup whose rows can have aliases: other names that match them. Tags have none."""
+
+    aliases: list[AliasRead]
