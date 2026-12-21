@@ -32,7 +32,9 @@ the rules stays whatever happens to imports.
 `_lookups` and `_names` are removed, and `parse_text` / `parse_photos` (and the URL path) no longer take `db`. The user
 message is just the recipe (text, photos, or the page's Recipe JSON or text). The `SYSTEM` text changes:
 - The "Reuse a name from the existing lists below" paragraph and both tag and author list instructions go.
-- New rules: units as full singular words; counted pieces use the piece as the measurement, whole items use "whole";
+- New rules: units as full singular words, naming the case-only pair outright ("T" or "Tbsp" is tablespoon, "t" or
+  "tsp" is teaspoon, decided by the original's letter case), because matching ignores case and can't tell them apart
+  later; counted pieces use the piece as the measurement, whole items use "whole";
   names short, lowercase, singular, as the recipe names them (kept from today).
 - `tags` is removed from the bullet list and from `RecipeDraft`.
 

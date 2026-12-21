@@ -68,6 +68,25 @@ alias, or creating or renaming a row to a name that matches an existing alias, S
 - **WHEN** the user tries to create the ingredient "Scallions"
 - **THEN** the request is refused and nothing changes
 
+### Requirement: No single-letter aliases
+An alias SHALL have at least two letters. Matching ignores case, so a one-letter alias such as "t" would also match "T",
+which means a different unit. A merge SHALL succeed without adding a one-letter alias, and the review screen SHALL NOT
+offer the "Always match" box for a one-letter imported name.
+
+#### Scenario: Merging a one-letter row
+- **GIVEN** measurements "teaspoon" and "t"
+- **WHEN** the user merges "t" into "teaspoon"
+- **THEN** the merge succeeds and "teaspoon" gets no alias "t"
+
+#### Scenario: A one-letter imported name on the review screen
+- **GIVEN** a draft line shows the new measurement "T"
+- **WHEN** the user picks "tablespoon" for that line
+- **THEN** no "Always match" box is shown
+
+#### Scenario: A one-letter alias sent with a recipe
+- **WHEN** a recipe is saved with the alias "T" for a measurement
+- **THEN** the request is refused and neither the recipe nor the alias is saved
+
 ### Requirement: Pickers show alias matches
 When a lookup picker finds a row through one of its aliases, it SHALL show the row's name followed by the alias in
 parentheses.

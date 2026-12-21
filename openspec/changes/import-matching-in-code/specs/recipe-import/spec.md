@@ -40,6 +40,10 @@ A draft SHALL name each measurement as a full, lowercase, singular word, not an 
 - **WHEN** a recipe line reads "2 Tbsp olive oil"
 - **THEN** the draft's measurement is "tablespoon"
 
+#### Scenario: Single-letter units by their case
+- **WHEN** one recipe line reads "1 T sugar" and another "1 t salt"
+- **THEN** the first draft line's measurement is "tablespoon" and the second's is "teaspoon"
+
 ### Requirement: Drafts measure counted pieces by the piece
 When a line counts pieces of an ingredient, the draft SHALL use the piece as the measurement and the ingredient as the
 name. When a line counts whole items, the draft SHALL use the measurement "whole".

@@ -38,7 +38,9 @@ Rows have no stored key, so the check runs on write:
 - creating or renaming a row refuses a name whose key equals an alias key of that kind;
 - adding an alias refuses a key equal to any row name's key of that kind.
 
-Both answer 409 like other conflicts. Two rows whose names share a key may still exist (see `import-matching-in-code`,
+Both answer 409 like other conflicts. A one-letter alias is refused outright, as a 422 from the request schema on
+`POST /recipes` (a minimum length of 2). Merge and the seed skip one-letter names. Matching ignores case, so "t" would
+also catch "T", and the two mean different units. Two rows whose names share a key may still exist (see `import-matching-in-code`,
 Non-Goals). An alias can't be added for either, so matching stays unambiguous.
 
 ### 3. Matching order
@@ -64,7 +66,7 @@ the other way round.
 
 In `merge_item`'s transaction, before deleting the merged row: move its aliases to the kept row, then add its name as an
 alias of the kept row. Skip any alias whose key equals the kept row's own name key or one of its aliases, since the rules
-already cover it. Also skip, without failing the merge, any alias whose key equals another row's name key: two
+already cover it. Skip one-letter names (decision 2). Also skip, without failing the merge, any alias whose key equals another row's name key: two
 near-duplicate rows may both exist (decision 2), and that other row still matches the name, so the merge goes ahead and
 the user can merge that row too. Tags merge as today, with no aliases.
 
@@ -90,9 +92,9 @@ would mis-match the other unit. Rerunnable: it skips an alias whose key already 
   on the Lookups page and in the picker label, and removing one is always allowed.
 - [Changing the matching rules later changes what `key` means] → A rule change must come with a migration that
   recomputes `key` and resolves any new collisions. Note this beside `name_key`.
-- ["T" (tablespoon) and "t" (teaspoon) share a key, because matching ignores case] → Neither is seeded. The prompt's
-  "full singular words" rule covers them on import. A user can still create such an alias by merging, and gets the same
-  one-meaning-only result.
+- ["T" (tablespoon) and "t" (teaspoon) share a key, because matching ignores case] → No one-letter alias can exist
+  (decision 2), and the import prompt names the pair outright (`import-matching-in-code`). A measurement row named "T" or
+  "t" could still be created, but only if Claude ignored that rule. The before-and-after check looks for it.
 - [Two writes race past the alias-versus-name check (a row created on the Lookups page while a recipe with a ticked
   alias saves)] → Accepted: the window is milliseconds with a few users, and the result is a near-duplicate a merge
   fixes. The alias-versus-alias case can't race, since the unique `key` index enforces it.

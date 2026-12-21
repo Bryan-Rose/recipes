@@ -16,7 +16,7 @@
 
 ## 3. Prompt and draft
 
-- [ ] 3.1 Remove `_lookups`/`_names` and the `db` parameter from the parse functions; rewrite `SYSTEM` (no list rules, no tags; unit and counted-piece rules); verify with a test that stores names in every lookup table and asserts none appears in the request sent to the mocked client
+- [ ] 3.1 Remove `_lookups`/`_names` and the `db` parameter from the parse functions; rewrite `SYSTEM` (no list rules, no tags; unit rules including "T"/"t", counted-piece rule); verify with a test that stores names in every lookup table and asserts none appears in the request sent to the mocked client
 - [ ] 3.2 Remove `tags` from `RecipeDraft`; verify the structured-output schema has no `tags` and the existing import tests pass
 
 ## 4. Matched import response
@@ -32,7 +32,7 @@
 
 ## 6. Comparison and wrap-up
 
-- [ ] 6.1 With the maintainer's approval, run the same samples on the branch and write the report (names and matches before versus after, against saved recipes where present, count of new preparation names); verify every sample has both drafts
+- [ ] 6.1 With the maintainer's approval, run the same samples on the branch and write the report (names and matches before versus after, against saved recipes where present, count of new preparation names, and any "T"/"t" line checked against the original); verify every sample has both drafts
 - [ ] 6.2 Post the report's summary on the PR and, if preparations multiplied, open a follow-up issue for a preparation rule
 - [ ] 6.3 Run `make check-full` and verify it passes
 
