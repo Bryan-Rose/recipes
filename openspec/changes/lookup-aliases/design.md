@@ -1,0 +1,97 @@
+# Design
+
+## Context
+
+See proposal.md - Why. After `import-matching-in-code`, `app/services/matching.py` matches a name by an exact
+case-insensitive lookup, then by `name_key` (case, spaces, hyphen, accents, plural last word) against every row of the
+kind. The pickers run the same rules in `matchName` (`components/drafts.ts`). `merge_item` (`services/lookups.py`)
+re-points references and deletes the merged row in one transaction. Lookup rows have unique `NOCASE` names. Rows still in
+use can't be deleted: a 409 from the foreign key.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Aliases that the server matcher, the pickers and the #231 loader all honour.
+- An alias is only ever added by a deliberate act: a merge, or a ticked box.
+- A wrong alias is visible and removable.
+
+**Non-Goals:**
+- Adding an alias by hand on the Lookups page. Merges and the box cover the cases found so far, and it can be added later.
+- Aliases for tags.
+- Remembering which recipe lines were matched through which alias.
+
+## Decisions
+
+### 1. One alias table per kind, with a stored key
+
+`ingredient_aliases`, `measurement_aliases`, `preparation_aliases`, `author_aliases`, each with `id`, `name` (as the user
+or import wrote it), `key` (`name_key(name)`, unique), and the row's id (foreign key, `ON DELETE CASCADE`). The unique
+`key` makes alias-versus-alias collisions a database error, which the app already turns into a 409. A `_ALIASES` map in
+`services/lookups.py`, beside `_REFERENCES`, keeps the code generic over the four kinds.
+
+*Alternative:* one table with a `kind` column. Rejected: it can't carry a real foreign key to four different tables, so
+cascade and integrity would be up to app code.
+
+### 2. Alias-versus-name collisions are checked in app code
+
+Rows have no stored key, so the check runs on write:
+- creating or renaming a row refuses a name whose key equals an alias key of that kind;
+- adding an alias refuses a key equal to any row name's key of that kind.
+
+Both answer 409 like other conflicts. Two rows whose names share a key may still exist (see `import-matching-in-code`,
+Non-Goals). An alias can't be added for either, so matching stays unambiguous.
+
+### 3. Matching order
+
+Exact case-insensitive name, then row-name key (oldest row), then alias key. The collision rule means a key can't belong
+to both a row name and an alias, so the order only decides speed, not results.
+
+### 4. API
+
+- The four lookup read schemas gain `aliases: [{id, name}]`. `GET` lists carry them, so the pickers have them without
+  extra requests.
+- `DELETE /{kind}s/{id}/aliases/{alias_id}` removes one, answering 204, and 404 for an alias of another row. There is no
+  create route.
+- `POST /recipes`: ingredient lines become a subclass of `RecipeIngredientCreate` used only there, with an optional
+  `aliases: {ingredient?, measurement?, preparation?}` (imported names to remember for the chosen ids), and the recipe
+  gains an optional `author_alias`, used only when `author_id` is set. The recipe and its aliases commit together; any
+  conflict rolls back both. The nested line routes, used by the edit form, keep the plain schema.
+
+*Alternative:* a separate "add alias" request after saving. Rejected: the recipe could save with the alias failing, or
+the other way round.
+
+### 5. Merge records the alias
+
+In `merge_item`'s transaction, before deleting the merged row: move its aliases to the kept row, then add its name as an
+alias of the kept row. Skip any alias whose key equals the kept row's own name key or one of its aliases, since the rules
+already cover it. Tags merge as today, with no aliases.
+
+### 6. Frontend
+
+- **Lookups page:** each row lists its aliases with a remove button.
+- **Combobox:** `matchName` also checks aliases (the shared cases file gains rows with aliases). A match through an
+  alias is labelled "green onion (scallion)".
+- **Review screen:** an ingredient row keeps the imported names separately from `pending`, because picking a row clears
+  `pending` today. When a field's imported name differs from the picked row and the pick replaced a pending name, the
+  "Always match" box shows, and a ticked box fills `aliases` on save. The same applies beside a pending author.
+
+### 7. Starter aliases
+
+`seed_lookups` gains a map from each starter measurement to common abbreviations ("tablespoon": "tbsp", "tbs", "T";
+"teaspoon": "tsp", "t"; "ounce": "oz"; "pound": "lb"; "gram": "g"; "milliliter": "ml", and so on). Rerunnable: it skips
+an alias whose key already exists or collides with a row name.
+
+## Risks / Trade-offs
+
+- [A wrong alias silently mis-matches every later import, bulk included] → The box is unticked by default. Aliases show
+  on the Lookups page and in the picker label, and removing one is always allowed.
+- [Changing the matching rules later changes what `key` means] → A rule change must come with a migration that
+  recomputes `key` and resolves any new collisions. Note this beside `name_key`.
+- [Case-sensitive single-letter abbreviations: "T" (tablespoon) versus "t" (teaspoon) share a key] → Seed only one of
+  them, or neither, and leave the prompt's "full singular words" rule to cover the rest.
+
+## Migration Plan
+
+One Alembic migration creating the four tables. They start empty, so there's no backfill and no data test beyond
+`test_migrations.py`'s drift and upgrade/downgrade checks. Existing databases need nothing else, and `seed_lookups` adds
+starter aliases when it is run. Rollback: downgrade drops the tables and the aliases they held.
