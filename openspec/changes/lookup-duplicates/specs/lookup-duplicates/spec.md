@@ -134,8 +134,8 @@ and, where it has one, its cookbook and page.
 
 ### Requirement: The kept name starts as the most used one
 Each group's keep box SHALL start with the name used by the most recipes, and SHALL accept any name in the group or
-new text. The name it holds SHALL always be ticked: choosing a group name ticks it, and unticking the name it holds
-SHALL move it to the most used ticked name left.
+new text. A group name it holds SHALL always be ticked: choosing a group name ticks it, and unticking the group name
+it holds SHALL move it to the most used ticked name left. Merge SHALL be unavailable while no group name is ticked.
 
 #### Scenario: Unticking the kept name
 - **GIVEN** a group of "scallion (11)", "scallions (3)" and "scallion greens (1)", with the keep box holding "scallion"
@@ -165,6 +165,11 @@ that text, save that row's old name as an alias, and merge the other ticked name
 - **WHEN** the user types "red pepper flake" in the keep box and merges
 - **THEN** only "red pepper flake" remains, with the aliases "crushed red pepper flakes" and "red pepper flakes, crushed"
 
+#### Scenario: Rename a group with a plural sibling
+- **GIVEN** a group of "scallion (11)" and "scallions (3)", and no row "green onion"
+- **WHEN** the user types "green onion" in the keep box and merges
+- **THEN** only "green onion" remains, matching "scallion" and "scallions" through its alias "scallion"
+
 ### Requirement: A kept name that only fixes case or a plural renames without an alias
 When the keep box holds text that differs from a group name only in ways the matching rules ignore (letter case,
 accents, a plural), merging SHALL rename that row to the text, save no alias for its old name, and merge the other
@@ -188,6 +193,11 @@ row.
 - **GIVEN** a group of "scallion" and "scallions", and a stored ingredient "green onion"
 - **WHEN** the user types "Green Onion" in the keep box and merges
 - **THEN** "scallion" and "scallions" are both merged into "green onion"
+
+#### Scenario: Typed name held by a row outside the group with the same key
+- **GIVEN** a group of "scallion" and "spring onion", and a stored ingredient "Scallions" outside the group (stored as not the same as "scallion" earlier)
+- **WHEN** the user types "scallions" in the keep box and merges
+- **THEN** "scallion" and "spring onion" are merged into "Scallions", and no rename is attempted
 
 ### Requirement: A group merges all or nothing
 If any part of a group's merge fails (a rename, a merge or a not-the-same pair), nothing in the group SHALL change.

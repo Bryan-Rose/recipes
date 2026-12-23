@@ -74,18 +74,23 @@ foreign keys.
 
 `POST /{kind}s/duplicates/merge` takes `{keep_id, keep_name?, merge_ids, not_same_ids}` and runs in one transaction.
 The group's ticked rows are `keep_id` and `merge_ids`; whichever row ends up kept, every other ticked row is merged.
-1. If `keep_name` is given and has the same `name_key` as one of the group's rows (`keep_id` or a `merge_ids` row),
-   that row becomes the kept row and is renamed to `keep_name` if the text differs, with no alias (the old name
-   would match the same names).
-   Else if `keep_name` matches another stored row (by the matching rules, aliases included), that row becomes the kept
-   row.
-   Else, if it's given, the `keep_id` row is renamed to it and its old name saved as an alias, unless the old name has fewer than
-   two letters, which is skipped as `merge_item` skips one-letter aliases (no error).
+1. Pick the kept row, first match wins:
+   a. `keep_name` names a stored row outside the group exactly (ignoring case, as the unique NOCASE name does): that
+      row is kept. Checked first so a group row is never renamed onto a name another row holds.
+   b. `keep_name` has the same `name_key` as a ticked group row (`keep_id` or a `merge_ids` row): that row is kept,
+      to be renamed to `keep_name` with no alias (the old name would match the same names).
+   c. `keep_name` matches another stored row by the matching rules (key or alias): that row is kept.
+   d. Otherwise `keep_id` is kept, to be renamed to `keep_name` (if given) with its old name saved as an alias.
 2. Each ticked row other than the kept one (`keep_id` included, when it isn't kept) is merged into the kept row with
    `merge_item`.
-3. Each of `not_same_ids` is stored as not the same as the kept row.
+3. Only then is the kept row renamed (b, d) and, for d, its old name saved as an alias. Merging first matters: a
+   same-key sibling ("scallions" beside "scallion") always shares the group, and `add_alias` refuses a key any row
+   still holds. After step 2 the sibling is gone, and its name already became an alias where `_move_aliases` could
+   add it. The alias is skipped (no error) when its key has fewer than two letters or is already the kept row's
+   alias, as `merge_item` does.
+4. Each of `not_same_ids` is stored as not the same as the kept row.
 
-The kept row is always a ticked one. The request is a 422, with nothing changed, when `keep_id` is also in
+The kept row is never an unticked group row. The request is a 422, with nothing changed, when `keep_id` is also in
 `merge_ids` or `not_same_ids`, or when `keep_name` resolves to a row in `not_same_ids`.
 
 It returns the kept row and the ids of the rows it removed, which the page uses to drop stale groups (decision 9).
@@ -96,7 +101,8 @@ whole group back as a 409. The frontend sends as `keep_id` the keep box's name w
 see below), else the most used ticked name, with the typed text as `keep_name` whenever it isn't exactly a group name; the other ticked
 names as `merge_ids`; and the unticked ones as `not_same_ids`. "Not the same" for a whole group is the pair route,
 called for each pair. On the page, choosing a group name in the keep box ticks it, and unticking the name the keep box
-holds moves the keep box to the most used ticked name left (empty when none is left, which disables Merge).
+holds moves the keep box to the most used ticked name left. Merge is disabled whenever no group name is ticked, even
+with typed text in the keep box, since the request needs a ticked `keep_id`.
 
 Bulk merge sends one request per selected group, one after another, after the single confirm. Before each request,
 the page skips a selected group that names a row an earlier request in the batch removed (from the removed ids it

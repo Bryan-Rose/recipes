@@ -31,7 +31,7 @@
 
 ## 7. Merging a group
 
-- [ ] 7.1 Add `POST /{kind}s/duplicates/merge` (`keep_id`, `keep_name?`, `merge_ids`, `not_same_ids`) per design decision 4, returning the kept row and the removed ids, all in one commit; verify with backend tests for each spec scenario (merge, rename while merging, case fix without alias (also when the fixed name is the less used one, so `keep_id` is merged into it), typed stored name merges every ticked row, unticked stored as not the same, a one-letter old name renamed with no alias and no error, a failure leaves the whole group unchanged; `keep_id` also in `not_same_ids` or `merge_ids`, or `keep_name` resolving to a `not_same_ids` row, is a 422 with nothing changed)
+- [ ] 7.1 Add `POST /{kind}s/duplicates/merge` (`keep_id`, `keep_name?`, `merge_ids`, `not_same_ids`) per design decision 4, returning the kept row and the removed ids, all in one commit; verify with backend tests for each spec scenario (merge, rename while merging, case fix without alias (also when the fixed name is the less used one, so `keep_id` is merged into it), typed stored name merges every ticked row, unticked stored as not the same, a one-letter old name renamed with no alias and no error, renaming a group with a same-key sibling ("scallion" and "scallions" to "green onion") succeeds, a typed name held exactly by a row outside the group merges into it, a failure leaves the whole group unchanged; `keep_id` also in `not_same_ids` or `merge_ids`, or `keep_name` resolving to a `not_same_ids` row, is a 422 with nothing changed)
 
 ## 8. Change log
 
@@ -53,7 +53,7 @@
 ## 11. Duplicates page
 
 - [ ] 11.1 Add `/lookups/duplicates`, linked from the Lookups page: tabs for the three kinds, a cookbook filter, the count and a Recompute button; give its query the `meta` flag that `queryClient.ts`'s global invalidation skips, and note that exception in `AGENTS.md`'s caching section; verify with Vitest (no Authors tab; a mutation doesn't refetch the groups; Recompute does)
-- [ ] 11.2 Show each group's names with counts and ticked boxes, the keep box pre-filled with the most used name (set in one place) and always holding a ticked name, and "show recipes" fetching `/uses`; verify with Vitest (the spec's names, keep box and recipe line scenarios, including unticking the kept name)
+- [ ] 11.2 Show each group's names with counts and ticked boxes, the keep box pre-filled with the most used name (set in one place) and always holding a ticked name, and "show recipes" fetching `/uses`; verify with Vitest (the spec's names, keep box and recipe line scenarios, including unticking the kept name, and Merge disabled with typed text but no ticked name)
 - [ ] 11.3 Merge a group and mark a group not the same, dropping that group and every group naming a removed row from the cached list; verify with Vitest (count goes from 14 to 13; the other group naming a merged row leaves; a failed merge reports and keeps the group)
 - [ ] 11.4 Select several groups and merge them after one summary (names, kept name, recipe counts), one request per group, skipping a selected group that names a row an earlier request removed, reporting which merged, were skipped or failed; verify with Vitest (nothing sent before confirming; two groups sharing "potato" send one request and report one skipped; one failure leaves the rest merged and the failed group listed)
 - [ ] 11.5 Update `frontend/README.md` if it covers the Lookups page or caching; verify no stale description remains (`grep`)
