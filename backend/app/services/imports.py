@@ -30,7 +30,13 @@ and the numerator is at least 1. "1 1/2" is 3/2; "0.33" is 1/3; "2" is 2/1.
   - A count of pieces of an ingredient uses the piece as the measurement: "3 cloves garlic" is 3, "clove", \
 "garlic"; "2 sprigs thyme" is 2, "sprig", "thyme". Whole items use "whole": "2 large eggs" is 2, "whole", "egg". \
 Ingredients with no amount ("salt to taste") use amount 1/1 and the measurement "to taste".
-  - preparation is how the ingredient is prepared ("finely chopped", "melted"), or null.
+  - preparation is the one main step done to the ingredient, in the line's own words and as few of them as possible \
+("finely chopped", "chopped", "melted"), or null. When the line says more (a second step, a choice, a size, a shape, \
+what it's mixed with), keep the step that decides the final cut or state, and put the line's fuller wording in note: \
+"peeled and chopped" is "chopped", note "peeled and chopped"; "halved lengthwise and thinly sliced into half moons" is \
+"thinly sliced", note "halved lengthwise and thinly sliced into half moons"; "finely grated or pressed" is "finely \
+grated", note "or pressed"; "beaten with 1 tablespoon water" is "beaten", note "with 1 tablespoon water". Never add a \
+word such as "finely" or "thinly" that the line doesn't use: "cut into small pieces" is "cut", note "cut into small pieces".
   - group is the heading the line sits under in the recipe ("For the sauce:" is "Sauce"), or null when the \
 ingredients aren't grouped. Give every line under a heading the same group, and keep the recipe's line order.
   - note is anything else the line says that the fields above can't: a range ("1-2 cups": use the larger amount \
@@ -39,9 +45,10 @@ and note "1-2 cups"), "optional", "plus more to serve", "about", "at room temper
 "unsalted butter", "whole milk". Sizes ("large"), freshness and temperature aren't part of it; they go in note.
   - Freshness, state and packing aren't part of the ingredient either; put them in note: "fresh", "cooked", \
 "stale", "low-sodium", "packed in oil", "oil-packed". "Fresh mozzarella" is "mozzarella" with note "fresh".
-  - When a line uses a part of an ingredient (its leaves, zest or juice), name the ingredient you buy and put the \
-part in preparation: "fresh basil leaves" is "basil"; "zest of 1 lemon" is "lemon", preparation "zested"; "juice of \
-1 lemon" is "lemon", preparation "juiced".
+  - When a line uses a part of an ingredient (its leaves or stems), name the ingredient you buy and put the part in \
+note, never in preparation: "fresh basil leaves, chopped" is "basil", preparation "chopped", note "fresh, leaves". \
+Zest and juice are preparations: "zest of 1 lemon" is "lemon", preparation "zested"; "juice of 1 lemon" is "lemon", \
+preparation "juiced".
   - Leave out a generic word the name already implies: "parmesan", not "parmesan cheese"; "pecorino", not \
 "pecorino cheese".
   - When a line offers a choice ("chicken or vegetable stock"), name the first option and put the rest in note: \
