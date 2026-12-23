@@ -101,14 +101,14 @@ class Step(Base):
     text: Mapped[str] = mapped_column(String, nullable=False)
     # Sort key within the recipe; gaps (after a delete) are harmless.
     position: Mapped[int] = mapped_column(Integer, nullable=False)
-    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipes.id"), nullable=False)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipes.id"), nullable=False, index=True)
     recipe: Mapped[Recipe] = relationship(back_populates="steps")
 
 
 class Requirement(Base):
     __tablename__ = "requirements"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipes.id"), nullable=False)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipes.id"), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String, nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)  # like Step.position
     recipe: Mapped[Recipe] = relationship(back_populates="requirements")
@@ -126,7 +126,7 @@ class RecipeIngredient(Base):
     # What the line's fields can't say: "1-2 cups" (the amount is the larger), "optional", "plus more to serve".
     note: Mapped[str | None] = mapped_column(String, nullable=True)
 
-    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipes.id"), nullable=False)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipes.id"), nullable=False, index=True)
     recipe: Mapped[Recipe] = relationship(back_populates="recipe_ingredients")
 
     ingredient_id: Mapped[int] = mapped_column(Integer, ForeignKey("ingredients.id"), nullable=False)

@@ -3,6 +3,7 @@
 import secrets
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 from anthropic import Anthropic, transform_schema
 from anthropic.types.beta import BetaMessage
@@ -18,18 +19,23 @@ SYSTEM = """You turn a recipe into structured data for a recipe app. Copy the re
 
 - name: the recipe's title.
 - servings, active_cook_time, inactive_cook_time: whole numbers, times in minutes; null when the recipe doesn't say. \
-Active time is hands-on work; inactive time is baking, resting, chilling and the like.
+For a range of servings ("4 to 6"), use the larger and put "Serves 4 to 6" in notes. Active time is hands-on work; inactive time is baking, resting, chilling and the like.
 - steps: one entry per step of the method, in order, without the step numbers.
 - requirements: equipment the recipe calls for (a large pot, a 9-inch pan), if any.
 - ingredients: one entry per ingredient line.
   - The amount is a fraction: amount_numerator / amount_denominator, where the denominator is 1, 2, 3, 4 or 8 \
-and the numerator is at least 1. "1 1/2" is 3/2; "0.33" is 1/3; "2" is 2/1.
+and the numerator is at least 1, often larger than the denominator. "1 1/2" is 3/2; "1 3/4" is 7/4; "2 1/8" is 17/8; \
+"0.33" is 1/3; "2" is 2/1. All of these are exact.
+  - Never add amounts up. A line with two ("1/4 cup plus 3 tablespoons oil, divided") becomes two entries of the same \
+ingredient, 1/4 "cup" and 3/1 "tablespoon", each with the note "1/4 cup plus 3 tablespoons, divided". "Plus more" isn't \
+an amount; it goes in note.
   - measurement is the unit as a full, lowercase, singular word, never an abbreviation: "tbsp" is "tablespoon", \
 "tsp" is "teaspoon", "oz" is "ounce", "lb" is "pound", "g" is "gram". A capital "T" is "tablespoon" and a small \
 "t" is "teaspoon", so check the letter's case in the original.
   - A count of pieces of an ingredient uses the piece as the measurement: "3 cloves garlic" is 3, "clove", \
 "garlic"; "2 sprigs thyme" is 2, "sprig", "thyme". Whole items use "whole": "2 large eggs" is 2, "whole", "egg". \
-Ingredients with no amount ("salt to taste") use amount 1/1 and the measurement "to taste".
+Ingredients with no amount ("salt to taste") use amount 1/1 and the measurement "to taste". "A pinch of" is 1/1 and \
+the measurement "pinch".
   - preparation is the one main step done to the ingredient, in the line's own words and as few of them as possible \
 ("finely chopped", "chopped", "melted"), or null. When the line says more (a second step, a choice, a size, a shape, \
 what it's mixed with), keep the step that decides the final cut or state, and put the line's fuller wording in note: \
@@ -54,8 +60,9 @@ preparation "juiced".
   - When a line offers a choice ("chicken or vegetable stock"), name the first option and put the rest in note: \
 "chicken stock", note "or vegetable stock".
   - Write every ingredient, measurement and preparation name short, lowercase and singular.
-- The app can't store amounts it can't express exactly. Make the nearest fit, and add one line per thing you \
-changed or left out to notes, so nothing is lost.
+- Only when an amount has no exact fraction above ("1/5", "0.7"), use the nearest one, and add a line to notes with the \
+original. Also add a line for anything of the recipe you had to leave out. Say nothing else in notes about amounts: not \
+about ranges or pinches you entered, nor how an amount is divided between steps.
 - author: the person the recipe is by, when it names one ("By Ana Roux" is "Ana Roux"); otherwise null.
 - notes: only text that changes how the recipe is made or served: tips, substitutions, make-ahead and storage, \
 variations, serving suggestions, doneness cues. Leave out background, stories, the author's anecdotes, history and \
@@ -167,12 +174,21 @@ def matched(db: Session, draft: RecipeDraft) -> dict:
     return {**draft.model_dump(), "author_id": id_of(Author, draft.author), "ingredients": lines}
 
 
-# Original files by source; photos are one file per page.
-ORIGINAL_SUFFIX = {"text": ".txt", "photos": ".jpg", "url": ".html"}
+# Original files by source, one suffix per part; photos are one file per page.
+ORIGINAL_SUFFIX = {"text": (".txt",), "photos": (".jpg",), "url": (".html",), "cookbook": (".txt", ".html")}
 
 
 def original_path(directory: Path, row: RecipeImportRecord, part: int) -> Path:
-    return directory / f"{row.original}-{part}{ORIGINAL_SUFFIX[row.source]}"
+    suffixes = ORIGINAL_SUFFIX[row.source]
+    return directory / f"{row.original}-{part}{suffixes[min(part, len(suffixes) - 1)]}"
+
+
+class BookPiece(NamedTuple):
+    """The piece of an EPUB an import read; the names are the record's columns."""
+
+    book_file: str
+    book_sha256: str
+    book_piece: str
 
 
 def record(
@@ -184,6 +200,7 @@ def record(
     outcome: ImportOutcome,
     original: list[bytes],
     page_url: str | None = None,
+    book: BookPiece | None = None,
 ) -> RecipeImportRecord:
     """Stores the import with what was sent to Claude, deleting those files again if the row isn't saved."""
     row = RecipeImportRecord(
@@ -194,6 +211,7 @@ def record(
         original_parts=len(original),
         page_url=page_url,
         **usage.model_dump(),
+        **(book._asdict() if book else {}),
     )
     paths = [original_path(directory, row, part) for part in range(len(original))]
     try:

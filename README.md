@@ -189,6 +189,33 @@ Stop the backend for a consistent copy:
 docker compose stop backend && cp -a data "recipes-$(date +%F)" && docker compose start backend
 ```
 
+**Importing a whole cookbook.** `scripts.import_book` reads every recipe of an EPUB cookbook with the Claude API and saves
+it without a review, at about $0.03 a recipe. Nothing undoes a whole book, so back up `data/` first (above). From
+`backend/`, against the database in `backend/.env`:
+
+```bash
+uv run python -m scripts.import_book book.epub --user <you>                    # free: lists what it would import
+uv run python -m scripts.import_book book.epub --user <you> --run --limit 5    # then compare these with the book
+uv run python -m scripts.import_book book.epub --user <you> --run              # the rest; skips what's already saved
+```
+
+- **Check the list first.** It shows the cookbook's title and author (`--title` and `--author` correct them), and each
+  recipe's page and photo. `--skip 7,9` leaves pieces out and `--include 12` adds one it took for something else.
+- **Photos one recipe off?** In some books a photo comes before its recipe instead of after: add `--photos before`.
+- **If it stops** or some recipes fail, run it again; only those are read, and paid for, again.
+- **Clean up before the next book.** Names that matched nothing were added. Limit the Duplicates page to this cookbook to
+  merge the ones that mean the same.
+
+With the containers, copy the book in and run it there:
+
+```bash
+docker compose cp book.epub backend:/tmp/book.epub
+docker compose exec backend python -m scripts.import_book /tmp/book.epub --user <you>
+```
+
+You can also import into a database on your own computer and then copy the whole `data/` folder to a new server. Do that
+only when the server has no `data/app.db` yet: it replaces every recipe, user and image there.
+
 ## Development
 
 ```bash

@@ -102,15 +102,11 @@ def list_imports(db: Session = Depends(get_db)):
 def get_import(import_id: IdPath, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
     row = _get_or_404(db, import_id)
     text = None
-    if row.source == "text" and row.original_parts:
+    if row.source in ("text", "cookbook") and row.original_parts:
         path = imports_service.original_path(settings.imports_dir, row, 0)
         # Written as UTF-8 by record(); a file gone missing (a partial restore) shows as no text, not a 500.
         text = path.read_text(encoding="utf-8") if path.is_file() else None
     return ImportDetail.model_validate({**ImportRead.model_validate(row).model_dump(), "text": text})
-
-
-# Page HTML goes out as plain text, so a stored page is read, never run, on this origin.
-ORIGINAL_MEDIA_TYPE = {"text": "text/plain; charset=utf-8", "photos": "image/jpeg", "url": "text/plain; charset=utf-8"}
 
 
 @router.get(
@@ -121,14 +117,16 @@ ORIGINAL_MEDIA_TYPE = {"text": "text/plain; charset=utf-8", "photos": "image/jpe
 def get_original(
     import_id: IdPath, part: Annotated[int, Path(ge=0, le=100)], db: Session = Depends(get_db), settings: Settings = Depends(get_settings)
 ):
-    """One file of what an import sent to Claude: the pasted text, a photo (part = page, from 0) or the page HTML."""
+    """One file of what an import sent to Claude: the pasted text, a photo (part = page, from 0) the page HTML,
+    or a cookbook recipe's text (0) and HTML (1)."""
     row = _get_or_404(db, import_id)
     path = imports_service.original_path(settings.imports_dir, row, part)
     if part >= row.original_parts or not path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     return FileResponse(
         path,
-        media_type=ORIGINAL_MEDIA_TYPE[row.source],
+        # HTML goes out as plain text, so a stored page is read, never run, on this origin.
+        media_type="image/jpeg" if path.suffix == ".jpg" else "text/plain; charset=utf-8",
         headers={"Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
     )
 

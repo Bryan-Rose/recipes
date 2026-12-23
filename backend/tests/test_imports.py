@@ -93,6 +93,21 @@ def test_returns_the_parsed_draft(client: TestClient, fake_api: FakeApi):
     }
 
 
+def test_request_says_which_amounts_are_exact(client: TestClient, fake_api: FakeApi):
+    """Claude rounded 1¾ up to 2, taking 7/4 for an amount the app can't store."""
+    client.post("/imports/text", json={"text": "Pancakes"})
+    system = fake_api.requests[0]["system"]
+    assert '"1 3/4" is 7/4' in system and "All of these are exact." in system
+    assert "Only when an amount has no exact fraction above" in system
+
+
+def test_request_says_not_to_add_amounts_up(client: TestClient, fake_api: FakeApi):
+    """Claude made "¼ cup plus 3 tablespoons" of oil 4¾ cups."""
+    client.post("/imports/text", json={"text": "Pancakes"})
+    system = fake_api.requests[0]["system"]
+    assert "Never add amounts up." in system and "becomes two entries of the same ingredient" in system
+
+
 def test_request_has_no_stored_names(client: TestClient, fake_api: FakeApi):
     for kind, name in [("ingredients", "green onion"), ("measurements", "cup"), ("preparations", "minced")]:
         client.post(f"/{kind}/", json={"name": name})

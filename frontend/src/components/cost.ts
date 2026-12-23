@@ -3,4 +3,4 @@ export const formatCost = (usd: number | null) => (usd === null ? 'unknown' : `$
 
 /** How the Import costs and original pages name an import's outcome (when no recipe was saved) and source. */
 export const OUTCOME = { draft: 'Not saved', no_draft: 'No recipe found', cut_off: 'Too long' } as const
-export const SOURCE = { text: 'Text', photos: 'Photos', url: 'Link' } as const
+export const SOURCE = { text: 'Text', photos: 'Photos', url: 'Link', cookbook: 'Cookbook' } as const

@@ -51,7 +51,8 @@ def match[T: Lookup](db: Session, model: type[T], name: str) -> T | None:
     """The oldest row named `name` ignoring case, else the oldest whose name_key is the same, else the one with an
     alias of that key. No alias shares a key with a row name, so checking aliases last only saves a query."""
     # Compared here, not by the NOCASE column, which folds ASCII only: it would tell "crème" and "CRÈME" apart.
-    # shortcut: scans the kind's names on each call; fine at a few thousand rows, preload them for bulk imports.
+    # shortcut: scans the kind's names on each call: 0.04 s at 3,000 rows, a second or two per recipe of a cookbook import
+    # beside Claude's several. Preload them if a kind reaches tens of thousands.
     rows = db.scalars(select(model).order_by(model.id)).all()
     exact, key = name.strip().lower(), name_key(name)
     if row := next((row for row in rows if row.name.strip().lower() == exact), None):
