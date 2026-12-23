@@ -76,7 +76,7 @@ def test_merge_skips_names_already_covered(client: TestClient, kept: str, merged
 def test_tags_have_no_aliases(client: TestClient):
     kept, merged = _id(client, "tags", "vegan"), _id(client, "tags", "plant based")
     response = client.post(f"/tags/{merged}/merge/{kept}")
-    assert response.json() == {"id": kept, "name": "vegan"}
+    assert response.json() == {"id": kept, "name": "vegan", "recipe_count": 0}
     assert client.delete(f"/tags/{kept}/aliases/1").status_code == 404  # no such route
 
 

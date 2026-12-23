@@ -37,7 +37,7 @@ def test_merged_ingredient_is_one_line_on_recipes_and_the_shopping_list(client: 
     response = client.post(f"/ingredients/{onions}/merge/{onion}")
 
     assert response.status_code == 200
-    assert response.json() == {"id": onion, "name": "onion", "aliases": []}  # onion already matches "onions"
+    assert (response.json()["name"], response.json()["aliases"]) == ("onion", [])  # onion already matches "onions"
     assert _names(client, "ingredients") == ["onion"]
     assert client.get(f"/recipes/{soup}").json()["recipe_ingredients"][0]["ingredient"]["name"] == "onion"
     (line,) = client.get("/shopping-list").json()["lines"]

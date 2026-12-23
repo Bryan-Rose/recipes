@@ -60,7 +60,12 @@ def imports_dir(tmp_path):
 
 
 @pytest.fixture()
-def client(db_session, current_user, images_dir, imports_dir):
+def lookup_log(tmp_path):
+    return tmp_path / "lookup-changes.log"
+
+
+@pytest.fixture()
+def client(db_session, current_user, images_dir, imports_dir, lookup_log):
     """Signed in as current_user through a real session cookie; clear client.cookies for anonymous requests."""
 
     def override_get_db():
@@ -73,8 +78,8 @@ def client(db_session, current_user, images_dir, imports_dir):
             raise
 
     fastapi_app.dependency_overrides[get_db] = override_get_db
-    # Uploads and import originals go to per-test folders. Tests that override get_settings must keep imports_dir.
-    settings = get_settings().model_copy(update={"images_dir": images_dir, "imports_dir": imports_dir})
+    # Uploads and import originals go to per-test folders. Tests that override get_settings must keep imports_dir and lookup_log.
+    settings = get_settings().model_copy(update={"images_dir": images_dir, "imports_dir": imports_dir, "lookup_log": lookup_log})
     fastapi_app.dependency_overrides[get_settings] = lambda: settings
     auth_router._failed_logins.clear()
     with TestClient(fastapi_app) as test_client:

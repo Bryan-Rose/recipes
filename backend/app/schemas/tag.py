@@ -11,3 +11,7 @@ class TagUpdate(LookupWrite):
 
 class TagRead(LookupRead):
     pass
+
+
+class TagWithUse(TagRead):
+    recipe_count: int
