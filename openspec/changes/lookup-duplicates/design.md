@@ -85,14 +85,18 @@ The group's ticked rows are `keep_id` and `merge_ids`; whichever row ends up kep
    `merge_item`.
 3. Each of `not_same_ids` is stored as not the same as the kept row.
 
+The kept row is always a ticked one. The request is a 422, with nothing changed, when `keep_id` is also in
+`merge_ids` or `not_same_ids`, or when `keep_name` resolves to a row in `not_same_ids`.
+
 It returns the kept row and the ids of the rows it removed, which the page uses to drop stale groups (decision 9).
 
 `merge_item` and the rename stop committing; the route commits once at the end (as `add_alias` already leaves the
 commit to its caller), and the single-row merge and rename routes commit for themselves. So any collision rolls the
-whole group back as a 409. The frontend sends as `keep_id` the keep box's name when it's one of the group's, else the
-most used ticked name, with the typed text as `keep_name` whenever it isn't exactly a group name; the other ticked
+whole group back as a 409. The frontend sends as `keep_id` the keep box's name when it's one of the group's (always ticked,
+see below), else the most used ticked name, with the typed text as `keep_name` whenever it isn't exactly a group name; the other ticked
 names as `merge_ids`; and the unticked ones as `not_same_ids`. "Not the same" for a whole group is the pair route,
-called for each pair.
+called for each pair. On the page, choosing a group name in the keep box ticks it, and unticking the name the keep box
+holds moves the keep box to the most used ticked name left (empty when none is left, which disables Merge).
 
 Bulk merge sends one request per selected group, one after another, after the single confirm. Before each request,
 the page skips a selected group that names a row an earlier request in the batch removed (from the removed ids it

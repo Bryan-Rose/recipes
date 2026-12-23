@@ -134,7 +134,13 @@ and, where it has one, its cookbook and page.
 
 ### Requirement: The kept name starts as the most used one
 Each group's keep box SHALL start with the name used by the most recipes, and SHALL accept any name in the group or
-new text.
+new text. The name it holds SHALL always be ticked: choosing a group name ticks it, and unticking the name it holds
+SHALL move it to the most used ticked name left.
+
+#### Scenario: Unticking the kept name
+- **GIVEN** a group of "scallion (11)", "scallions (3)" and "scallion greens (1)", with the keep box holding "scallion"
+- **WHEN** the user unticks "scallion" and merges
+- **THEN** the keep box moved to "scallions", "scallion greens" is merged into "scallions", and "scallion" is left as it is and stored as not the same as "scallions"
 
 #### Scenario: Pre-filled keep box
 - **GIVEN** a group of "scallion (11)" and "scallions (3)"
