@@ -35,8 +35,8 @@ limit removes. The average piece is 2,070 characters.
 `--split toc|file|title`, `--skip 7,9`, `--include 12` and `--limit N` (a cheap trial of the first N) adjust it.
 `--user` is who the recipes are attributed to; an unknown user is an error.
 
-It runs on the maintainer's computer against the database the settings name (the user's choice). There is no production
-server yet, so `data/` becomes the server's first data: it is copied only to a server that has no `data/app.db`. It must
+It runs on the maintainer's computer against the database the settings name (the user's choice). The maintainer has no
+production server yet (the README and AGENTS.md describe how one is deployed), so `data/` becomes the server's first data: it is copied only to a server that has no `data/app.db`. It must
 never be copied over existing data, since that would replace the server's recipes, users, images and originals. Once a
 server has data, back up its `data/` and run the same script there with `docker compose exec`, the book copied into the
 container. The README will give both ways, with that check first.
@@ -49,7 +49,8 @@ more entries); `html.parser` turns each file into text lines, noting where ids, 
 the end of their file, or a chapter's last recipe would run into the next chapter (this happened in both title books).
 
 - **Which pieces are recipes:** at least four lines that start as ingredient lines do, with an amount ("½ cup", "2 garlic
-  cloves", "Pinch of") or as a salt line without one ("Kosher salt"), and at most 12,000 characters. A yield line isn't usable: books write it many ways, some not at all.
+  cloves", "Pinch of") or as a salt line without one ("Kosher salt"), and at most 12,000 characters. A yield line isn't
+  usable: books write it many ways, some not at all.
 - **Which layout:** the table of contents, unless another finds more than 1.5 times as many recipes. The eight books that
   need another find at least eight times as many, and where the table of contents works the others are within about 5%
   or far below.
@@ -60,8 +61,8 @@ the end of their file, or a chapter's last recipe would run into the next chapte
 
 ### 3. A sub-recipe follows the book's own structure
 
-One piece is one recipe, and Claude puts a sub-recipe's lines in an ingredient group, as imports do today. Where a book lists a sub-recipe as an entry or title of its
-own ("Mustard Sauce" in Barefoot in Paris), it is its own piece and so its own recipe. Code can't tell such a sauce from
+One piece is one recipe, and Claude puts a sub-recipe's lines in an ingredient group, as imports do today. Where a book
+lists a sub-recipe as an entry or title of its own ("Mustard Sauce" in Barefoot in Paris), it is its own piece and so its own recipe. Code can't tell such a sauce from
 a real recipe, and the user can `--skip` it.
 
 ### 4. Page and photo come from the book, not from Claude
@@ -95,8 +96,10 @@ piece number is its position in the split, so the record of a book holds for one
 `--split` differs from before, piece numbers would mean other recipes. So `book_piece` stores the layout with the
 number ("toc-12"), and the script refuses a book already imported with another layout.
 
-A later run uses the cookbook of the recipes already saved from that hash. If `--title` or `--author` is given and
-differs from it, the script stops and says to rename the cookbook on the Lookups page instead.
+The cookbook is found through the recipes already saved from that hash, else by its unique key (name and author), else
+created in the same commit as the first recipe saved. So a run that saves nothing leaves no cookbook behind, and the next
+run starts clean. If recipes are saved and a given `--title` or `--author` differs from their cookbook's, the script stops
+before reading anything and says to edit the cookbook in the app instead.
 
 ### 7. Originals
 

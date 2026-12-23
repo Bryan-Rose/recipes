@@ -38,8 +38,8 @@ be able to choose another.
 
 ### Requirement: Only pieces that look like recipes are imported
 A piece SHALL count as a recipe when at least four of its lines start like an ingredient line and it is at most
-12,000 characters long. Others, such as the introduction, chapter openings and the index, SHALL be left out. The user SHALL be
-able to leave out a piece that was counted and include one that wasn't.
+12,000 characters long. Others, such as the introduction, chapter openings and the index, SHALL be left out. The user
+SHALL be able to leave out a piece that was counted and include one that wasn't.
 
 #### Scenario: Front and back matter
 - **GIVEN** a book with a cover, an introduction, 100 recipes and an index
@@ -81,6 +81,16 @@ author. An author named inside a recipe SHALL be ignored.
 - **WHEN** the user runs the same book again with the title "One-Pan Dinners"
 - **THEN** the run is refused before anything is read, and no second cookbook is created
 
+#### Scenario: Another author on a later run
+- **GIVEN** recipes of a book are saved under a cookbook by "Melissa Clark"
+- **WHEN** the user runs the same book again with the author "M. Clark"
+- **THEN** the run is refused before anything is read, and no second cookbook is created
+
+#### Scenario: A first run that saved nothing
+- **GIVEN** a run that stopped before saving any recipe
+- **WHEN** the user runs the same book again
+- **THEN** its recipes are saved under one cookbook, and no empty cookbook is left from the first run
+
 ### Requirement: Page numbers come from the book
 Each recipe SHALL get the page its piece starts on, from the book's own page markers, and no page when the book has none.
 
@@ -120,9 +130,9 @@ saved together or not at all.
 - **THEN** there is one ingredient "gochujang", used by both
 
 #### Scenario: Cleaning up a book
-- **GIVEN** the import of "Dinner in One" added "scallions" beside an older "scallion"
+- **GIVEN** the import of "Dinner in One" added "green scallions" beside an older "scallion"
 - **WHEN** the user limits the Duplicates page to "Dinner in One"
-- **THEN** "scallions" is suggested with "scallion"
+- **THEN** "green scallions" is suggested with "scallion"
 
 ### Requirement: One piece is one recipe
 Each piece SHALL become one recipe, with a sub-recipe or variant printed in it as ingredient groups.

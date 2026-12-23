@@ -20,8 +20,8 @@
 
 - [ ] 4.1 Add Pillow and convert a book picture to the full image and thumbnail at `photos.ts`'s sizes; verify with pytest (PNG with transparency, GIF, a large JPEG scaled down, a small one not scaled up, a broken file)
 - [ ] 4.2 Write `scripts/import_book.py`'s report and options; verify with pytest that it sends no request and saves nothing, for the spec's report and correction scenarios
-- [ ] 4.3 Add `--run`: the cookbook with its author and cover, then each recipe with its new names in one commit; verify with pytest through a fake API (matched and new names, a name shared by two recipes, a failed save that leaves no new names behind, the recipe's cookbook, page, image and import)
-- [ ] 4.4 Skip saved pieces, refuse another layout or title, reuse the cookbook, and report failures and the summary; verify with pytest for each re-run, failure and summary scenario
+- [ ] 4.3 Add `--run`: each recipe with its new names in one commit, the first with the cookbook, its author and cover when they don't exist; verify with pytest through a fake API (matched and new names, a name shared by two recipes, a failed save that leaves no new names behind, the recipe's cookbook, page, image and import)
+- [ ] 4.4 Skip saved pieces, refuse another layout, title or author, reuse the cookbook, and report failures and the summary; verify with pytest for each re-run, failure and summary scenario
 - [ ] 4.5 Document the steps in `README.md` (back up, check, `--limit`, run, clean up, then copy `data/` only to a server without data, or run on the server), and update `AGENTS.md`'s project state and commands; verify the documented commands run
 
 ## 5. End to end
