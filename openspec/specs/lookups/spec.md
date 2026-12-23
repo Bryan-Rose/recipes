@@ -94,7 +94,8 @@ A name SHALL match a row when it matches the row's name or any of the row's alia
 
 ### Requirement: Merging records an alias
 Merging a row into another SHALL make the merged row's name an alias of the row it was merged into, and SHALL move the
-merged row's aliases to that row.
+merged row's aliases to that row. The merge SHALL succeed without adding the name as an alias when the kept row or
+another row already matches it, or when it has fewer than two letters.
 
 #### Scenario: Merge a duplicate
 - **GIVEN** ingredients "green onion" and "scallion", and "scallion" has the alias "spring onion"
