@@ -169,6 +169,11 @@ ticked names into it.
 - **WHEN** the user types "yellow onion" in the keep box and merges
 - **THEN** only "yellow onion" remains, with the alias "onion, yellow" and no alias "Yellow Onion"
 
+#### Scenario: Fixing the case of a less used name while merging
+- **GIVEN** a group of "onion, yellow (5)" and "Yellow Onion (2)", both ticked
+- **WHEN** the user types "yellow onion" in the keep box and merges
+- **THEN** only "yellow onion" remains, with the alias "onion, yellow"
+
 ### Requirement: A kept name already stored takes the merge
 When the keep box holds text that matches a stored row outside the group, every ticked name SHALL be merged into that
 row.

@@ -72,15 +72,17 @@ foreign keys.
 
 ### 4. One request per group
 
-`POST /{kind}s/duplicates/merge` takes `{keep_id, keep_name?, merge_ids, not_same_ids}` and runs in one transaction:
+`POST /{kind}s/duplicates/merge` takes `{keep_id, keep_name?, merge_ids, not_same_ids}` and runs in one transaction.
+The group's ticked rows are `keep_id` and `merge_ids`; whichever row ends up kept, every other ticked row is merged.
 1. If `keep_name` is given and has the same `name_key` as one of the group's rows (`keep_id` or a `merge_ids` row),
    that row becomes the kept row and is renamed to `keep_name` if the text differs, with no alias (the old name
    would match the same names).
    Else if `keep_name` matches another stored row (by the matching rules, aliases included), that row becomes the kept
-   row, and `keep_id` joins the rows to merge.
+   row.
    Else, if it's given, the `keep_id` row is renamed to it and its old name saved as an alias, unless the old name has fewer than
    two letters, which is skipped as `merge_item` skips one-letter aliases (no error).
-2. Each row to merge (other than the kept one) is merged into the kept row with `merge_item`.
+2. Each ticked row other than the kept one (`keep_id` included, when it isn't kept) is merged into the kept row with
+   `merge_item`.
 3. Each of `not_same_ids` is stored as not the same as the kept row.
 
 It returns the kept row and the ids of the rows it removed, which the page uses to drop stale groups (decision 9).

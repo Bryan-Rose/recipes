@@ -31,7 +31,7 @@
 
 ## 7. Merging a group
 
-- [ ] 7.1 Add `POST /{kind}s/duplicates/merge` (`keep_id`, `keep_name?`, `merge_ids`, `not_same_ids`) per design decision 4, returning the kept row and the removed ids, all in one commit; verify with backend tests for each spec scenario (merge, rename while merging, case fix without alias, typed stored name merges every ticked row, unticked stored as not the same, a one-letter old name renamed with no alias and no error, a failure leaves the whole group unchanged)
+- [ ] 7.1 Add `POST /{kind}s/duplicates/merge` (`keep_id`, `keep_name?`, `merge_ids`, `not_same_ids`) per design decision 4, returning the kept row and the removed ids, all in one commit; verify with backend tests for each spec scenario (merge, rename while merging, case fix without alias (also when the fixed name is the less used one, so `keep_id` is merged into it), typed stored name merges every ticked row, unticked stored as not the same, a one-letter old name renamed with no alias and no error, a failure leaves the whole group unchanged)
 
 ## 8. Change log
 
