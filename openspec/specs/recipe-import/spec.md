@@ -58,9 +58,9 @@ name. When a line counts whole items, the draft SHALL use the measurement "whole
 
 ### Requirement: Drafts name the ingredient you buy
 A draft's ingredient SHALL name what is bought. Freshness, state and packing SHALL go in the line note. A part of an
-ingredient (its leaves, zest or juice) SHALL name the ingredient, with the part in the preparation. A generic word the
-name already implies SHALL be left out. When a line offers a choice, the draft SHALL name the first option and put the
-rest in the note.
+ingredient (its leaves or stems) SHALL name the ingredient, with the part in the note and not in the preparation; zest
+and juice SHALL be the preparations "zested" and "juiced". A generic word the name already implies SHALL be left out.
+When a line offers a choice, the draft SHALL name the first option and put the rest in the note.
 
 #### Scenario: Freshness in the note
 - **WHEN** a recipe line reads "8 oz fresh mozzarella"
@@ -69,6 +69,10 @@ rest in the note.
 #### Scenario: A part of an ingredient
 - **WHEN** a recipe line reads "zest of 1 lemon"
 - **THEN** the draft line's ingredient is "lemon" and its preparation is "zested"
+
+#### Scenario: Leaves
+- **WHEN** a recipe line reads "1/2 cup fresh basil leaves, chopped"
+- **THEN** the draft line's ingredient is "basil", its preparation is "chopped" and its note includes "leaves"
 
 #### Scenario: An implied generic word
 - **WHEN** a recipe line reads "1/2 cup grated parmesan cheese"
@@ -139,3 +143,55 @@ SHALL add the imported name as an alias of the chosen row in the same save; if e
 - **GIVEN** the draft's author "Melissa A. Clark" matches no author
 - **WHEN** the user picks the author "Melissa Clark", ticks the box and saves without a cookbook
 - **THEN** "Melissa Clark" has the alias "Melissa A. Clark"
+
+### Requirement: Drafts keep preparations short
+A draft's preparation SHALL be the one main step done to the ingredient, in a few words taken from the recipe line, and
+SHALL NOT say more than the line does. When the line says more about the preparation (a second step, a choice, a size,
+a shape or what it's mixed with), the line's fuller wording SHALL go in the note.
+
+#### Scenario: Two steps and a shape
+- **WHEN** a recipe line reads "2 leeks, halved lengthwise and thinly sliced into half moons"
+- **THEN** the draft line's preparation is "thinly sliced" and its note includes "halved lengthwise and thinly sliced into half moons"
+
+#### Scenario: A choice of preparations
+- **WHEN** a recipe line reads "2 garlic cloves, finely grated or minced"
+- **THEN** the draft line's preparation is "finely grated" and its note includes "or minced"
+
+#### Scenario: Mixed with something
+- **WHEN** a recipe line reads "1 egg, beaten with 1 tablespoon water"
+- **THEN** the draft line's preparation is "beaten" and its note includes "with 1 tablespoon water"
+
+#### Scenario: Nothing is added
+- **WHEN** a recipe line reads "2 carrots, peeled and chopped"
+- **THEN** the draft line's preparation is "chopped", not "finely chopped", and its note includes "peeled"
+
+#### Scenario: Already short
+- **WHEN** a recipe line reads "1 onion, finely chopped"
+- **THEN** the draft line's preparation is "finely chopped" and it has no note
+
+### Requirement: A cookbook import shows its cost and original
+An import read from a cookbook SHALL appear on the Import costs page with the source "Cookbook", and its original view
+SHALL show the text sent to Claude, the book's file name, and the piece's HTML opened as text, never rendered.
+
+#### Scenario: Checking an imported recipe
+- **GIVEN** a recipe imported from "Dinner_in_One.epub"
+- **WHEN** the user opens the recipe and follows the link to its original
+- **THEN** the page shows the text Claude read and "Dinner_in_One.epub", and links to the piece's HTML
+
+### Requirement: Amounts the app can store are kept exactly
+A draft SHALL keep an amount that is a whole number of halves, thirds, quarters or eighths exactly, also above one. Its
+notes SHALL mention an amount only when it had to be changed.
+
+#### Scenario: One and three quarters
+- **GIVEN** the line "1¾ pounds Yukon Gold potatoes, peeled and thinly sliced"
+- **WHEN** it is imported
+- **THEN** the draft has 7/4 pound, and its notes say nothing about the amount
+
+### Requirement: Amounts are never added up
+A line that adds two amounts SHALL become two ingredient lines of the same ingredient, one per amount, each noting the
+line's own wording.
+
+#### Scenario: Cups plus tablespoons
+- **GIVEN** the line "¼ cup plus 3 tablespoons extra-virgin olive oil, divided"
+- **WHEN** it is imported
+- **THEN** the draft has 1/4 cup and 3 tablespoons of extra-virgin olive oil, both noted "1/4 cup plus 3 tablespoons, divided"
