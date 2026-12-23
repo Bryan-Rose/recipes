@@ -4,8 +4,9 @@ Run from the backend/ directory (or in the container via `docker compose exec ba
 
     uv run python -m scripts.seed_lookups
 
-Only missing names and aliases are added, so it's safe to rerun. Existing rows are never
-changed. It never runs on its own, so anything an admin deleted stays deleted.
+Only missing names and aliases are added, so it's safe to rerun. Existing rows are never renamed,
+but starter measurements get any starter aliases they lack. A starter name or alias an admin
+removed is added again, so rerun it only if you want those back; it never runs on its own.
 """
 
 from sqlalchemy import select
