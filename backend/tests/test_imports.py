@@ -143,9 +143,20 @@ def test_prompt_keeps_ingredient_names_to_what_you_buy(client: TestClient, fake_
     client.post("/imports/text", json={"text": "Pancakes"})
     system = " ".join(fake_api.requests[0]["system"].split())
     assert '"Fresh mozzarella" is "mozzarella" with note "fresh"' in system
-    assert '"fresh basil leaves" is "basil"; "zest of 1 lemon" is "lemon", preparation "zested"' in system
+    assert '"fresh basil leaves, chopped" is "basil", preparation "chopped", note "fresh, leaves"' in system
+    assert '"zest of 1 lemon" is "lemon", preparation "zested"; "juice of 1 lemon" is "lemon", preparation "juiced"' in system
     assert '"parmesan", not "parmesan cheese"' in system
     assert 'name the first option and put the rest in note: "chicken stock", note "or vegetable stock"' in system
+
+
+def test_prompt_keeps_preparations_short(client: TestClient, fake_api: FakeApi):
+    client.post("/imports/text", json={"text": "Pancakes"})
+    system = " ".join(fake_api.requests[0]["system"].split())
+    assert "one main step done to the ingredient, in the line's own words" in system
+    assert '"halved lengthwise and thinly sliced into half moons" is "thinly sliced", note "halved lengthwise' in system
+    assert '"finely grated or pressed" is "finely grated", note "or pressed"' in system
+    assert '"peeled and chopped" is "chopped"' in system
+    assert 'Never add a word such as "finely"' in system
 
 
 def test_model_comes_from_settings(client: TestClient, fake_api: FakeApi, imports_dir: Path):
