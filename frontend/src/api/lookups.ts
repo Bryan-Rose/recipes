@@ -19,7 +19,12 @@ import type { Author, Cookbook, CookbookCreate, CookbookUpdate, ImageUpload, Ing
  */
 export function findByName<T extends Lookup>(items: readonly T[] | undefined, name: string): T | undefined {
   const needle = name.trim().toLowerCase()
-  return items?.find((item) => item.name.trim().toLowerCase() === needle)
+  return oldest(items?.filter((item) => item.name.trim().toLowerCase() === needle))
+}
+
+/** The row with the lowest id: lists come sorted by name, and the server picks the oldest of several matches. */
+export function oldest<T extends Lookup>(items: readonly T[] | undefined): T | undefined {
+  return items?.reduce<T | undefined>((first, item) => (first && first.id < item.id ? first : item), undefined)
 }
 
 /** Replaces the API's generic 409 detail with `message`; the original stays on `cause`. */

@@ -142,6 +142,15 @@ def test_a_row_cant_take_an_aliases_name(client: TestClient, kind: str):
     assert _aliases(client, kind, kept) == ["scallion"]
 
 
+def test_renaming_a_row_to_its_own_alias_doesnt_blame_another_row(client: TestClient):
+    kept = _merged(client, "ingredients", "green onion", "scallion")
+
+    response = client.patch(f"/ingredients/{kept}", json={"name": "scallion"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "That name already matches an alias or row"
+
+
 ## POST /recipes
 
 

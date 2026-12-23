@@ -168,7 +168,7 @@ def invalid(field: str, msg: str, where: str = "body") -> RequestValidationError
 
 
 def alias_conflict() -> HTTPException:
-    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That name is already an alias of another row")
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That name already matches an alias or row")
 
 
 routers = [

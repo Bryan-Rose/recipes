@@ -266,3 +266,20 @@ test('an import’s cost shows on its recipe and in the cost history', async ({ 
   await expect(deleted).toHaveCount(deletedBefore + 1)
   await expect(imports.filter({ hasText: name })).toHaveCount(0)
 })
+
+test('an import chooses the older of two rows named the same but for the case of an accented letter', async ({ page, baseURL }) => {
+  const id = unique()
+  const [older, newer] = [`crème ${id}`, `CRÈME ${id}`]
+  const api = await apiAs(baseURL!, COOK)
+  for (const name of [older, newer]) expect((await api.post('/api/ingredients/', { data: { name } })).status()).toBe(201)
+  await api.dispose()
+
+  await page.goto('/')
+  await signIn(page, COOK)
+  await page.goto('/recipes/import')
+  await page.getByLabel('Recipe text').fill([`Tie Soup ${id}`, 'cup', newer, 'Simmer.'].join('\n'))
+  await page.getByRole('button', { name: 'Read recipe' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Review import' })).toBeVisible()
+  await expect(page.getByLabel('Ingredient', { exact: true })).toHaveValue(older)
+})
