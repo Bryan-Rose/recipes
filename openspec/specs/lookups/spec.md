@@ -9,9 +9,9 @@ name finds an existing row among them, the same on import and in the pickers.
 
 ### Requirement: Names match by fixed rules
 A name SHALL match an existing row of its kind when the two are equal after ignoring letter case, leading and trailing
-spaces, the difference between a hyphen and a space, accents, and a plural last word: "-ies" becomes "-y" in words over
-four letters, "-es" is dropped after ch, sh, x, z, ss or o, otherwise a final "-s" is dropped in words over three letters
-and not ending in "ss".
+spaces, the difference between a hyphen and a space, accents, and a plural last word: "-ies" becomes "-y" in names over
+four characters, "-es" is dropped after ch, sh, x, z, ss or o, otherwise a final "-s" is dropped in names over three
+characters and not ending in "ss". The lengths count the whole name, spaces included, not only its last word.
 
 #### Scenario: Case and spaces
 - **GIVEN** an ingredient "Kosher Salt"
@@ -53,13 +53,18 @@ a different word.
 - **THEN** neither matches
 
 ### Requirement: An exact match wins
-When more than one row of a kind matches a name, the row whose name equals it ignoring only case SHALL be chosen;
-otherwise the oldest matching row.
+When more than one row of a kind matches a name, the row whose name equals it ignoring only letter case (accented
+letters included) SHALL be chosen, the oldest if there are several; otherwise the oldest matching row.
 
 #### Scenario: Two spellings stored
 - **GIVEN** ingredients "all-purpose flour" (older) and "all purpose flour"
 - **WHEN** the name "All Purpose Flour" is matched
 - **THEN** it matches "all purpose flour"
+
+#### Scenario: Two rows that differ only by an accented letter's case
+- **GIVEN** ingredients "crème" (older) and "CRÈME"
+- **WHEN** the name "CRÈME" is matched on import or in a picker
+- **THEN** it matches "crème"
 
 ### Requirement: Pickers find names by the same rules
 A lookup picker SHALL find an existing row for the typed name by the same rules as imports, and SHALL offer to add a

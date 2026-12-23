@@ -151,6 +151,11 @@ describe('matchName', () => {
     expect(matchName(rows, 'all purpose flours')?.id).toBe(3)
   })
 
+  it('takes the oldest row when several differ only by case, whatever the list order', () => {
+    const rows = [{ id: 7, name: 'CRÈME' }, { id: 3, name: 'crème' }]
+    expect(matchName(rows, 'CRÈME')?.id).toBe(3)
+  })
+
   const rows = [
     { id: 1, name: 'onion' },
     { id: 2, name: 'Tomatoes' },

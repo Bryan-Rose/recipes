@@ -5,7 +5,7 @@
  * components only, which is what Vite's fast refresh needs to work properly.
  */
 
-import { findByName } from '../api/lookups'
+import { findByName, oldest } from '../api/lookups'
 import type { ImageUpload, Lookup, RecipeDraft, RecipeIngredientCreate } from '../api/types'
 import type { Denominator } from './amount'
 
@@ -135,12 +135,12 @@ export function nameKey(name: string): string {
   return word
 }
 
-/** An existing row of the same name: by case, else the oldest (lowest id) with the same nameKey, else one with an alias of that key. */
+/** An existing row of the same name: the oldest equal but for case, else the oldest (lowest id) with the same nameKey, else one with an alias of that key. */
 export function matchName<T extends Lookup>(items: readonly T[], name: string): T | undefined {
   const key = nameKey(name)
   return (
     findByName(items, name) ??
-    items.filter((item) => nameKey(item.name) === key).reduce<T | undefined>((oldest, item) => (oldest && oldest.id < item.id ? oldest : item), undefined) ??
+    oldest(items.filter((item) => nameKey(item.name) === key)) ??
     matchAlias(items, name)?.item
   )
 }
