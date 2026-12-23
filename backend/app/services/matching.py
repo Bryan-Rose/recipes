@@ -48,13 +48,15 @@ def name_key(name: str) -> str:
 
 
 def match[T: Lookup](db: Session, model: type[T], name: str) -> T | None:
-    """The row named `name` ignoring case (the NOCASE column), else the oldest whose name_key is the same, else the
-    one with an alias of that key. No alias shares a key with a row name, so the order only saves queries."""
-    if exact := db.scalars(select(model).where(model.name == name.strip())).first():
-        return exact
-    key = name_key(name)
+    """The oldest row named `name` ignoring case, else the oldest whose name_key is the same, else the one with an
+    alias of that key. No alias shares a key with a row name, so checking aliases last only saves a query."""
+    # Compared here, not by the NOCASE column, which folds ASCII only: it would tell "crème" and "CRÈME" apart.
     # shortcut: scans the kind's names on each call; fine at a few thousand rows, preload them for bulk imports.
-    if row := next((row for row in db.scalars(select(model).order_by(model.id)) if name_key(row.name) == key), None):
+    rows = db.scalars(select(model).order_by(model.id)).all()
+    exact, key = name.strip().lower(), name_key(name)
+    if row := next((row for row in rows if row.name.strip().lower() == exact), None):
+        return row
+    if row := next((row for row in rows if name_key(row.name) == key), None):
         return row
     alias = ALIASES[model]
     return db.scalars(select(model).join(alias, alias.row_id == model.id).where(alias.key == key)).first()
