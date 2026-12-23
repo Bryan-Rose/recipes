@@ -1,9 +1,11 @@
 """Image files on disk. Each upload gets a fresh random name, so a URL never changes content."""
 
 import base64
+import io
 import secrets
 from pathlib import Path
 
+from PIL import Image, ImageOps
 from sqlalchemy.orm import Session
 
 from app.models.cookbook import Cookbook
@@ -12,6 +14,33 @@ from app.schemas.recipes import ImageUpload
 
 # The files saved for one image, by suffix; GET /images/ serves only names matching these.
 SUFFIXES = ("", "-thumb")
+
+# What the browser makes of an upload (frontend/src/components/photos.ts): the longest side of each file, and its quality.
+MAX_SIDE, THUMB_SIDE, QUALITY = 1600, 400, 85
+
+
+class UnreadableImageError(Exception):
+    pass
+
+
+def to_upload(data: bytes) -> ImageUpload:
+    """A picture in any common format as the two JPEGs a browser would send, for pictures that don't come from one."""
+    try:
+        with Image.open(io.BytesIO(data)) as opened:
+            image = ImageOps.exif_transpose(opened).convert("RGBA")
+            # JPEG has no transparency; without this it would turn black.
+            flat = Image.new("RGB", image.size, "white")
+            flat.paste(image, mask=image)
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise UnreadableImageError(str(exc)) from exc
+
+    def jpeg(side: int) -> str:
+        flat.thumbnail((side, side))  # keeps the shape, and never enlarges
+        out = io.BytesIO()
+        flat.save(out, "JPEG", quality=QUALITY)
+        return base64.b64encode(out.getvalue()).decode()
+
+    return ImageUpload(full=jpeg(MAX_SIDE), thumb=jpeg(THUMB_SIDE))
 
 
 def save(directory: Path, upload: ImageUpload) -> str:

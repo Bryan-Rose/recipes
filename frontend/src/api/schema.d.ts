@@ -878,7 +878,8 @@ export interface paths {
         };
         /**
          * Get Original
-         * @description One file of what an import sent to Claude: the pasted text, a photo (part = page, from 0) or the page HTML.
+         * @description One file of what an import sent to Claude: the pasted text, a photo (part = page, from 0) the page HTML,
+         *     or a cookbook recipe's text (0) and HTML (1).
          */
         get: operations["get_original_imports__import_id__original__part__get"];
         put?: never;
@@ -1484,7 +1485,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "text" | "photos" | "url";
+            source: "text" | "photos" | "url" | "cookbook";
             /**
              * Outcome
              * @enum {string}
@@ -1504,8 +1505,13 @@ export interface components {
              */
             page_url: string | null;
             /**
+             * Book File
+             * @description Cookbook import: the EPUB's file name.
+             */
+            book_file: string | null;
+            /**
              * Text
-             * @description Text import: what was pasted; None if its file is missing. Photos and pages are served as files.
+             * @description Text import: what was pasted; cookbook import: the recipe's text. None if its file is missing. The rest is served as files.
              */
             text: string | null;
         };
@@ -1533,7 +1539,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "text" | "photos" | "url";
+            source: "text" | "photos" | "url" | "cookbook";
             /**
              * Outcome
              * @enum {string}
@@ -1552,6 +1558,11 @@ export interface components {
              * @description URL import: the address the page was fetched from, after redirects.
              */
             page_url: string | null;
+            /**
+             * Book File
+             * @description Cookbook import: the EPUB's file name.
+             */
+            book_file: string | null;
         };
         /**
          * ImportUsage

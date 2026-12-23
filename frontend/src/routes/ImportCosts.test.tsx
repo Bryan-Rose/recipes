@@ -20,6 +20,7 @@ const row = (id: number, created_at: string, cost_usd: number | null, extra: Par
   cost_usd,
   original_parts: 1,
   page_url: null,
+  book_file: null,
   ...extra,
 })
 

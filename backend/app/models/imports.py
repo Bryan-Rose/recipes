@@ -24,15 +24,21 @@ class RecipeImportRecord(Base):
     recipe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("recipes.id", ondelete="SET NULL"), nullable=True, unique=True)
     # Whether a recipe was ever saved from it, so a deleted one isn't shown as never saved.
     saved: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
-    source: Mapped[str] = mapped_column(String, nullable=False)  # text, photos or url
+    source: Mapped[str] = mapped_column(String, nullable=False)  # text, photos, url or cookbook
     model: Mapped[str] = mapped_column(String, nullable=False)
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
     cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)  # None: model missing from the price table
     outcome: Mapped[str] = mapped_column(String, nullable=False)  # draft, no_draft or cut_off
     # What was sent to Claude, as files under RECIPES_IMPORTS_DIR: {original}-{part}.{txt,jpg,html}, one per photo.
+    # A cookbook import has two: the text sent, and the HTML it was taken from.
     # None (and 0 parts) for imports from before originals were kept.
     original: Mapped[str | None] = mapped_column(String, nullable=True)
     original_parts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     page_url: Mapped[str | None] = mapped_column(String, nullable=True)  # URL import: where the page ended up after redirects
+    # Cookbook import (scripts/import_book.py): the EPUB's name and hash, and the piece of it that was read, as its layout
+    # and number ("toc-12"). A piece with a saved recipe is skipped when the book is run again.
+    book_file: Mapped[str | None] = mapped_column(String, nullable=True)
+    book_sha256: Mapped[str | None] = mapped_column(String, nullable=True)
+    book_piece: Mapped[str | None] = mapped_column(String, nullable=True)
     recipe: Mapped[Recipe | None] = relationship(back_populates="source_import")

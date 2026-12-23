@@ -15,6 +15,7 @@ a time and has a person review each, which doesn't scale to a book of 100–280 
 - Running a book again skips the recipes already saved, so a stopped or partly failed run can be picked up.
 - Every piece read is recorded like other imports, with a new source "cookbook": its cost, the text sent to Claude and
   the piece's HTML, and which book and piece it was. The Import costs and original pages show it.
+- The import prompt says more plainly which amounts are exact, for every import.
 - Indexes on the recipe's steps, requirements and ingredient lines. Without them the recipe list takes 12 s at 3,900
   recipes, against 1.4 s with one.
 

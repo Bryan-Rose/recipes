@@ -69,7 +69,8 @@ author. An author named inside a recipe SHALL be ignored.
 #### Scenario: A new book
 - **GIVEN** no cookbook "Dinner in One", and an author "Melissa Clark"
 - **WHEN** the user imports "Dinner in One" by "Melissa Clark"
-- **THEN** one cookbook "Dinner in One" exists with that author and the book's cover, and every imported recipe belongs to it
+- **THEN** one cookbook "Dinner in One" exists with that author and the book's cover, and every imported recipe belongs
+  to it
 
 #### Scenario: Correcting the title
 - **GIVEN** a book whose file gives the title "Dinner in One: Exceptional & Easy One-Pan Meals"
@@ -92,7 +93,7 @@ author. An author named inside a recipe SHALL be ignored.
 - **THEN** its recipes are saved under one cookbook, and no empty cookbook is left from the first run
 
 ### Requirement: Page numbers come from the book
-Each recipe SHALL get the page its piece starts on, from the book's own page markers, and no page when the book has none.
+Each recipe SHALL get the page its title is on, from the book's own page markers, and no page when the book has none.
 
 #### Scenario: A book with page markers
 - **GIVEN** a recipe whose title is marked as page 66
@@ -105,19 +106,48 @@ Each recipe SHALL get the page its piece starts on, from the book's own page mar
 - **THEN** they have the cookbook and no page
 
 ### Requirement: Photos come from the book
-Each recipe SHALL get the largest picture in its piece as its image, at the sizes an upload gets. When the piece has
-none, it SHALL get the last picture that stands on its own between the recipe before it and itself. Small pictures, such
-as icons and rules, SHALL be ignored. A picture that can't be read SHALL NOT stop the recipe from being saved.
+Each recipe SHALL get the photo that shows it as its image, at the sizes an upload gets: the one that opens it, else one
+captioned with its title just before it, else one between it and a neighbouring recipe, else one inside it. Books differ
+on whether a photo between two recipes shows the one before or the one after, so the user SHALL be able to say which;
+without that, it shows the one before.
 
-#### Scenario: A photo in its own file before the recipe
-- **GIVEN** a book with one recipe per file, where each recipe's photo is a file of its own just before it
+#### Scenario: A photo in its own file after the recipe
+- **GIVEN** a book with one recipe per file, where each recipe's photo is a file of its own just after it
 - **WHEN** a recipe is imported
 - **THEN** its image is that photo
 
+#### Scenario: A book with photos before their recipes
+- **GIVEN** a book where each recipe's photo comes just before it
+- **WHEN** the user imports it saying so
+- **THEN** each recipe's image is the photo before it
+
+#### Scenario: A caption
+- **GIVEN** a photo at the end of "Couscous Salad" captioned "Antipasto Salad", the title of the next recipe
+- **WHEN** the book is imported
+- **THEN** it is the image of "Antipasto Salad", and not of "Couscous Salad"
+
 #### Scenario: No photo
-- **GIVEN** a recipe with no picture in its piece or just before it
+- **GIVEN** a recipe with no photo in it or next to it
 - **WHEN** it is imported
 - **THEN** the recipe has no image
+
+### Requirement: Only readable photos are used
+Small pictures, such as icons and rules, SHALL be ignored. A picture that can't be read SHALL NOT stop the recipe from
+being saved.
+
+#### Scenario: A damaged picture
+- **GIVEN** a recipe whose photo is damaged in the book's file
+- **WHEN** it is imported
+- **THEN** the recipe is saved without an image, and the run says which picture was left out
+
+### Requirement: Claude reads the recipe's title
+The text sent for a piece SHALL include its title, also when the book prints titles as pictures and only its table of
+contents has them as text.
+
+#### Scenario: A title printed as a picture
+- **GIVEN** a recipe listed in the table of contents as "Pasta e Ceci" whose title is a picture in the book
+- **WHEN** it is imported
+- **THEN** the text sent to Claude starts with "Pasta e Ceci"
 
 ### Requirement: Names without a match become new rows
 Each ingredient, measurement and preparation name SHALL be matched as an imported name is, and a name that matches
@@ -176,7 +206,8 @@ cost, and how many new ingredients, measurements and preparations it added.
 
 #### Scenario: After a book
 - **WHEN** a run saves 98 of 100 recipes
-- **THEN** the summary says 98 saved and 2 failed, names the 2, and gives the cost and the number of new names of each kind
+- **THEN** the summary says 98 saved and 2 failed, names the 2, and gives the cost and the number of new names of each
+  kind
 
 ### Requirement: The recipe list stays usable with the whole collection
 The recipe list SHALL load within 3 seconds with 4,000 recipes on the maintainer's computer.

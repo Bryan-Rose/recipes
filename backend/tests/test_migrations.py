@@ -181,3 +181,22 @@ def test_unknown_revision_names_the_backup_to_restore(scratch_config: Config):
     shown = re.search(r"\((\S+\.bak);", str(refused.value))
     assert shown and path and fnmatch(path, shown[1])
     engine.dispose()
+
+
+def test_cookbook_import_columns_keep_existing_imports(alembic_config: Config):
+    command.upgrade(alembic_config, "e5e581524b93")
+    engine = create_engine(alembic_config.attributes["url"])
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO recipe_imports (source, model, input_tokens, output_tokens, cost_usd, outcome, original, original_parts, page_url)"
+                " VALUES ('url', 'm', 1, 2, 0.5, 'draft', 'abc', 1, 'https://example.com')"
+            )
+        )
+    command.upgrade(alembic_config, "head")
+    with engine.connect() as connection:
+        row = connection.execute(
+            text("SELECT source, cost_usd, original, page_url, book_file, book_sha256, book_piece FROM recipe_imports")
+        )
+        assert row.one() == ("url", 0.5, "abc", "https://example.com", None, None, None)
+    engine.dispose()

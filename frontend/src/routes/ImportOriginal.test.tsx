@@ -20,6 +20,7 @@ const detail: ImportDetail = {
   cost_usd: 0.01,
   original_parts: 1,
   page_url: null,
+  book_file: null,
   text: 'Pancakes\n2 cups flour',
 }
 
@@ -53,6 +54,14 @@ it('links to the page and to its HTML as downloaded', async () => {
   expect(screen.getByText(/not saved/)).toBeInTheDocument()
 })
 
+it('shows the text read from a cookbook, and links to its HTML', async () => {
+  show({ ...detail, source: 'cookbook', original_parts: 2, book_file: 'Dinner_in_One.epub' })
+  expect(await screen.findByText(/From Dinner_in_One\.epub/)).toBeInTheDocument()
+  expect(screen.getByText(/^Cookbook, /)).toBeInTheDocument()
+  expect(screen.getByText(/2 cups flour/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: "The recipe's HTML" })).toHaveAttribute('href', '/api/imports/3/original/1')
+})
+
 it('says when an import is from before originals were kept', async () => {
   show({ ...detail, original_parts: 0, text: null })
   expect(await screen.findByText('This import is from before originals were kept.')).toBeInTheDocument()
@@ -60,5 +69,5 @@ it('says when an import is from before originals were kept', async () => {
 
 it("says when a text import's file is missing", async () => {
   show({ ...detail, text: null })
-  expect(await screen.findByText("The pasted text's file is missing from the server.")).toBeInTheDocument()
+  expect(await screen.findByText("The text's file is missing from the server.")).toBeInTheDocument()
 })

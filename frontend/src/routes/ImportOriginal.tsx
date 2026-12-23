@@ -33,12 +33,23 @@ export function ImportOriginal() {
       </p>
       {row.original_parts === 0 ? (
         <p className="muted">This import is from before originals were kept.</p>
-      ) : row.source === 'text' ? (
-        row.text === null ? (
-          <p className="error-box">The pasted text's file is missing from the server.</p>
-        ) : (
-          <pre className="card original-text">{row.text}</pre>
-        )
+      ) : row.source === 'text' || row.source === 'cookbook' ? (
+        <>
+          {row.source === 'cookbook' && (
+            <p>
+              From {row.book_file}.{' '}
+              <a href={file(1)} target="_blank" rel="noreferrer">
+                The recipe's HTML
+              </a>{' '}
+              in the book opens as text.
+            </p>
+          )}
+          {row.text === null ? (
+            <p className="error-box">The text's file is missing from the server.</p>
+          ) : (
+            <pre className="card original-text">{row.text}</pre>
+          )}
+        </>
       ) : row.source === 'photos' ? (
         Array.from({ length: row.original_parts }, (_, part) => (
           <img key={part} className="card original-photo" src={file(part)} alt={`Page ${part + 1}`} />

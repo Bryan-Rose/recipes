@@ -54,7 +54,7 @@ class ImportUsage(BaseModel):
     cost_usd: float | None
 
 
-ImportSource = Literal["text", "photos", "url"]
+ImportSource = Literal["text", "photos", "url", "cookbook"]
 ImportOutcome = Literal["draft", "no_draft", "cut_off"]
 
 
@@ -108,10 +108,13 @@ class ImportRead(ImportUsage):
         description="Files GET /imports/{id}/original/{part} serves; 0 for imports from before originals were kept."
     )
     page_url: str | None = Field(description="URL import: the address the page was fetched from, after redirects.")
+    book_file: str | None = Field(description="Cookbook import: the EPUB's file name.")
 
 
 class ImportDetail(ImportRead):
-    text: str | None = Field(description="Text import: what was pasted; None if its file is missing. Photos and pages are served as files.")
+    text: str | None = Field(
+        description="Text import: what was pasted; cookbook import: the recipe's text. None if its file is missing. The rest is served as files."
+    )
 
 
 class SourceImport(ImportUsage):

@@ -1,12 +1,15 @@
 import base64
+import io
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy.orm import Session
 
 from app.schemas.cookbook import CookbookRead
 from app.schemas.recipes import RecipeRead
+from app.services.images import UnreadableImageError, to_upload
 
 FULL = b"\xff\xd8\xff full picture"
 THUMB = b"\xff\xd8\xff thumbnail"
@@ -166,3 +169,47 @@ def test_cookbook_cover_404_and_login(client: TestClient, cookbook: CookbookRead
     client.cookies.clear()
     assert client.put(f"/cookbooks/{cookbook.id}/image", json=upload()).status_code == 401
     assert client.delete(f"/cookbooks/{cookbook.id}/image").status_code == 401
+
+
+## Converting a picture that doesn't come from a browser
+
+
+def encoded(image: Image.Image, kind: str, **options) -> bytes:
+    out = io.BytesIO()
+    image.save(out, kind, **options)
+    return out.getvalue()
+
+
+def converted(data: bytes) -> tuple[Image.Image, Image.Image]:
+    made = to_upload(data)
+    full, thumb = (Image.open(io.BytesIO(base64.b64decode(part))) for part in (made.full, made.thumb))
+    assert full.format == thumb.format == "JPEG"
+    return full, thumb
+
+
+@pytest.mark.parametrize(
+    ("size", "full_size", "thumb_size"),
+    [((3200, 1600), (1600, 800), (400, 200)), ((300, 600), (300, 600), (200, 400)), ((100, 50), (100, 50), (100, 50))],
+)
+def test_converts_to_the_sizes_the_browser_makes(size: tuple[int, int], full_size: tuple[int, int], thumb_size: tuple[int, int]):
+    full, thumb = converted(encoded(Image.new("CMYK", size), "JPEG"))
+    assert (full.size, thumb.size) == (full_size, thumb_size)
+
+
+def test_converts_other_formats_with_transparency_on_white():
+    for kind in ("PNG", "GIF"):
+        full, _ = converted(encoded(Image.new("RGBA", (20, 20), (0, 0, 0, 0)), kind))
+        assert full.getpixel((5, 5)) == (255, 255, 255)
+
+
+def test_converts_a_photo_the_right_way_up():
+    exif = Image.Exif()
+    exif[0x0112] = 6  # turned a quarter
+    full, _ = converted(encoded(Image.new("RGB", (40, 20)), "JPEG", exif=exif))
+    assert full.size == (20, 40)
+
+
+@pytest.mark.parametrize("data", [b"", b"<svg/>", encoded(Image.new("RGB", (400, 400), "red"), "JPEG")[:900]])
+def test_refuses_a_picture_it_cannot_read(data: bytes):
+    with pytest.raises(UnreadableImageError):
+        to_upload(data)
