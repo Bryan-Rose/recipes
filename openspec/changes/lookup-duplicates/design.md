@@ -106,7 +106,9 @@ the old and new names have the same `name_key` (a case or plural fix), no alias 
 ### 6. Usage counts and recipe lines
 
 - Lookup read schemas gain `recipe_count` (and `cookbook_count` for authors), computed with a grouped subquery in the
-  list query.
+  list query. It counts distinct recipes, so a recipe naming "salt" twice counts once. An author's count is its own
+  recipes (`recipes.author_id`) plus its cookbooks' recipes (the user's choice: what the recipe pages show as the
+  author).
 - `GET /{kind}s/{id}/uses` returns up to three recipe lines that use the row: the line's text, the recipe's id and name,
   and its cookbook name and page if it has them. The Duplicates page fetches it when a group is expanded.
 

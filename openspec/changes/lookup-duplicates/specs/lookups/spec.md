@@ -13,12 +13,12 @@ contains the typed text, ignoring letter case and accents.
 
 ### Requirement: Lookup rows show how much they're used
 Each row on the Lookups page SHALL show how many recipes use it; an author SHALL also show how many cookbooks it is the
-author of.
+author of, and its recipe count SHALL include its cookbooks' recipes as well as recipes that name it directly.
 
 #### Scenario: Usage counts
-- **GIVEN** the ingredient "scallion" is used by 11 recipes and the author "Melissa Clark" by 2 recipes and 1 cookbook
+- **GIVEN** the ingredient "scallion" is used by 11 recipes, and the author "Melissa Clark" is named by 2 recipes and by 1 cookbook of 100 recipes
 - **WHEN** the user opens the Lookups page
-- **THEN** "scallion" shows 11 recipes and "Melissa Clark" shows 2 recipes and 1 cookbook
+- **THEN** "scallion" shows 11 recipes and "Melissa Clark" shows 102 recipes and 1 cookbook
 
 ### Requirement: The merge target is found by typing
 The Lookups page's "Merge into" SHALL be a picker that finds the target row by typing, by the same rules as other lookup
