@@ -17,11 +17,11 @@
 
 ## 4. Rename with "Always match"
 
-- [ ] 4.1 Add `keep_old_name: bool = false` to the rename body of the aliased kinds: save the old name as an alias in the same transaction, skip it when old and new have the same `name_key`, and keep the collision and one-letter rules; verify with backend tests (alias saved and an import of the old name matches; unticked saves none; "Tablespoons" to "tablespoon" with the flag saves none and succeeds; a collision is a 409 and the rename is rolled back)
+- [ ] 4.1 Add `keep_old_name: bool = false` to the rename body of the aliased kinds: save the old name as an alias in the same transaction, skip it when old and new have the same `name_key`, and keep the collision and one-letter rules; verify with backend tests (alias saved and an import of the old name matches; unticked saves none; "Tablespoons" to "tablespoon" with the flag saves none and succeeds; a collision is a 409 and the rename is rolled back; renaming "T" with the flag is a 422 with nothing changed, after mapping `ShortAliasError` in the lookups router)
 
 ## 5. Not-the-same pairs
 
-- [ ] 5.1 Add `POST` and `DELETE /{kind}s/{id}/not-duplicates/{other_id}` for the three kinds, storing the pair in order, and `not_duplicates: [{id, name}]` on their read schemas; verify with backend tests (either click order stores one pair; 404 missing row; 422 same row; delete 204 and missing pair 404; rename keeps the pair; merge and delete remove it by cascade)
+- [ ] 5.1 Add `POST` and `DELETE /{kind}s/{id}/not-duplicates/{other_id}` for the three kinds, storing the pair in order (a POST of a stored pair succeeds and changes nothing), and `not_duplicates: [{id, name}]` on their read schemas; verify with backend tests (either click order stores one pair; a repeated POST succeeds; 404 missing row; 422 same row; delete 204 and missing pair 404; rename keeps the pair; merge and delete remove it by cascade)
 
 ## 6. Suggestions
 
@@ -31,7 +31,7 @@
 
 ## 7. Merging a group
 
-- [ ] 7.1 Add `POST /{kind}s/duplicates/merge` (`keep_id`, `keep_name?`, `merge_ids`, `not_same_ids`) per design decision 4, returning the kept row and the removed ids, all in one commit; verify with backend tests for each spec scenario (merge, rename while merging, case fix without alias, typed stored name merges every ticked row, unticked stored as not the same, a failure leaves the whole group unchanged)
+- [ ] 7.1 Add `POST /{kind}s/duplicates/merge` (`keep_id`, `keep_name?`, `merge_ids`, `not_same_ids`) per design decision 4, returning the kept row and the removed ids, all in one commit; verify with backend tests for each spec scenario (merge, rename while merging, case fix without alias, typed stored name merges every ticked row, unticked stored as not the same, a one-letter old name renamed with no alias and no error, a failure leaves the whole group unchanged)
 
 ## 8. Change log
 
@@ -55,7 +55,7 @@
 - [ ] 11.1 Add `/lookups/duplicates`, linked from the Lookups page: tabs for the three kinds, a cookbook filter, the count and a Recompute button; give its query the `meta` flag that `queryClient.ts`'s global invalidation skips, and note that exception in `AGENTS.md`'s caching section; verify with Vitest (no Authors tab; a mutation doesn't refetch the groups; Recompute does)
 - [ ] 11.2 Show each group's names with counts and ticked boxes, the keep box pre-filled with the most used name (set in one place), and "show recipes" fetching `/uses`; verify with Vitest (the spec's names, keep box and recipe line scenarios)
 - [ ] 11.3 Merge a group and mark a group not the same, dropping that group and every group naming a removed row from the cached list; verify with Vitest (count goes from 14 to 13; the other group naming a merged row leaves; a failed merge reports and keeps the group)
-- [ ] 11.4 Select several groups and merge them after one summary (names, kept name, recipe counts), one request per group, reporting which failed; verify with Vitest (nothing sent before confirming; one failure leaves the rest merged and the failed group listed)
+- [ ] 11.4 Select several groups and merge them after one summary (names, kept name, recipe counts), one request per group, skipping a selected group that names a row an earlier request removed, reporting which merged, were skipped or failed; verify with Vitest (nothing sent before confirming; two groups sharing "potato" send one request and report one skipped; one failure leaves the rest merged and the failed group listed)
 - [ ] 11.5 Update `frontend/README.md` if it covers the Lookups page or caching; verify no stale description remains (`grep`)
 
 ## 12. End to end

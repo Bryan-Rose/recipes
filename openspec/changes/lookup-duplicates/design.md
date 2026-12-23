@@ -66,7 +66,8 @@ renames don't touch it. This mirrors the alias tables from `lookup-aliases`, whi
 foreign keys.
 
 - `POST /{kind}s/{id}/not-duplicates/{other_id}` and `DELETE` on the same path; 404 for a missing row, 422 for the same
-  row twice.
+  row twice. POST of a pair already stored succeeds and changes nothing (the service checks before inserting), so a
+  group's "Not the same" that failed partway can simply be clicked again.
 - The kind's read schema gains `not_duplicates: [{id, name}]`, so the Lookups page lists them without extra requests.
 
 ### 4. One request per group
@@ -77,7 +78,8 @@ foreign keys.
    would match the same names).
    Else if `keep_name` matches another stored row (by the matching rules, aliases included), that row becomes the kept
    row, and `keep_id` joins the rows to merge.
-   Else, if it's given, the `keep_id` row is renamed to it and its old name saved as an alias.
+   Else, if it's given, the `keep_id` row is renamed to it and its old name saved as an alias, unless the old name has fewer than
+   two letters, which is skipped as `merge_item` skips one-letter aliases (no error).
 2. Each row to merge (other than the kept one) is merged into the kept row with `merge_item`.
 3. Each of `not_same_ids` is stored as not the same as the kept row.
 
@@ -90,8 +92,11 @@ most used ticked name, with the typed text as `keep_name` whenever it isn't exac
 names as `merge_ids`; and the unticked ones as `not_same_ids`. "Not the same" for a whole group is the pair route,
 called for each pair.
 
-Bulk merge sends one request per selected group, one after another, after the single confirm. If one fails, the
-page reports which groups merged and which didn't; the rest are still listed.
+Bulk merge sends one request per selected group, one after another, after the single confirm. Before each request,
+the page skips a selected group that names a row an earlier request in the batch removed (from the removed ids it
+returned), as the single-group drop in decision 9 does: the two name-ending groups "yukon gold potato" / "potato" and
+"russet potato" / "potato" share "potato", and merging it away in the first leaves the second naming a deleted row.
+The page then reports which groups merged, which were skipped and which failed; failed groups are still listed.
 
 *Alternative:* one bulk endpoint for all selected groups in one transaction. Rejected: one bad group would block every
 other, and the user would have to find it.
@@ -99,7 +104,9 @@ other, and the user would have to find it.
 ### 5. Renaming with "Always match"
 
 The rename body (`PATCH /{kind}s/{id}`) gains `keep_old_name: bool = false`, not stored. When true, the old name is
-saved as an alias after the rename, in the same transaction, under the existing collision and one-letter checks. When
+saved as an alias after the rename, in the same transaction, under the existing collision and one-letter checks; the
+lookups router maps `ShortAliasError` to a 422 as the recipes router does (today it catches only
+`AliasConflictError`, so it would be a 500). When
 the old and new names have the same `name_key` (a case or plural fix), no alias is saved and the flag is ignored:
 `add_alias` would otherwise refuse it as a collision with the row's own name. The frontend hides the box then.
 

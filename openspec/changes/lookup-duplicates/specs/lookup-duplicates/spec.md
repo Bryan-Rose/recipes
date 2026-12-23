@@ -196,7 +196,13 @@ Merging a group with a name unticked SHALL leave that name as it is and SHALL st
 
 ### Requirement: Not the same dismisses a group for good
 "Not the same" on a group SHALL store every pair of its names as not the same. Two names stored as not the same SHALL
-never be suggested together again, until the user removes that pair.
+never be suggested together again, until the user removes that pair. Marking a pair that is already stored SHALL
+succeed and change nothing.
+
+#### Scenario: Dismiss again after a partial failure
+- **GIVEN** a group of "chili flake", "chilli flake" and "flake, chili", where only the pair "chili flake" / "chilli flake" was stored before a failure
+- **WHEN** the user marks the group "Not the same" again
+- **THEN** every pair of the three names is stored, and the group is no longer suggested
 
 #### Scenario: Dismiss a pair
 - **GIVEN** "yukon gold potato" is suggested with "potato"
@@ -235,6 +241,11 @@ confirms. Merges SHALL NOT be undoable.
 - **GIVEN** the groups "scallions into scallion (3 recipes)" and "chili flake into chilli flake (2 recipes)" are selected
 - **WHEN** the user chooses "Merge 2 selected"
 - **THEN** one confirmation lists both merges with their recipe counts, and nothing changes until the user confirms
+
+#### Scenario: Selected groups that share a name
+- **GIVEN** the groups "yukon gold potato" with "potato" and "russet potato" with "potato" are selected, and the first keeps "yukon gold potato"
+- **WHEN** the user confirms "Merge 2 selected"
+- **THEN** "potato" is merged into "yukon gold potato", the second group is skipped and reported as skipped, not as failed, and no request names the deleted "potato"
 
 ### Requirement: The list shrinks as the user works, and is recomputed on demand
 Suggestions SHALL be computed when the page opens, when the kind or cookbook changes, and when the user chooses
