@@ -170,6 +170,11 @@ that text, save that row's old name as an alias, and merge the other ticked name
 - **WHEN** the user types "green onion" in the keep box and merges
 - **THEN** only "green onion" remains, matching "scallion" and "scallions" through its alias "scallion"
 
+#### Scenario: Rename with an unticked plural sibling
+- **GIVEN** a group of "scallion (11)" and "scallions (3)", with "scallions" unticked, and no row "green onion"
+- **WHEN** the user types "green onion" in the keep box and merges
+- **THEN** "scallion" is renamed "green onion" with no alias (the key "scallion" is still held by "scallions"), and "scallions" is left as it is and stored as not the same as "green onion"
+
 ### Requirement: A kept name that only fixes case or a plural renames without an alias
 When the keep box holds text that differs from a group name only in ways the matching rules ignore (letter case,
 accents, a plural), merging SHALL rename that row to the text, save no alias for its old name, and merge the other
@@ -186,18 +191,40 @@ ticked names into it.
 - **THEN** only "yellow onion" remains, with the alias "onion, yellow"
 
 ### Requirement: A kept name already stored takes the merge
-When the keep box holds text that matches a stored row outside the group, every ticked name SHALL be merged into that
-row.
+When the keep box holds text that means a stored row outside the group, every ticked name SHALL be merged into that
+row. The text means the row an import of it would match: an exact name first (ignoring case), then a shared key, then
+an alias; among rows sharing its key, a row outside the group comes first. So text that is a group name in other
+letter case means that group row (a case fix), even when an outside row shares its key.
 
 #### Scenario: Typed name already stored
 - **GIVEN** a group of "scallion" and "scallions", and a stored ingredient "green onion"
 - **WHEN** the user types "Green Onion" in the keep box and merges
 - **THEN** "scallion" and "scallions" are both merged into "green onion"
 
-#### Scenario: Typed name held by a row outside the group with the same key
+#### Scenario: Typed name of a row outside the group
 - **GIVEN** a group of "scallion" and "spring onion", and a stored ingredient "Scallions" outside the group (stored as not the same as "scallion" earlier)
 - **WHEN** the user types "scallions" in the keep box and merges
 - **THEN** "scallion" and "spring onion" are merged into "Scallions", and no rename is attempted
+
+#### Scenario: Typed name sharing a key with a row outside the group
+- **GIVEN** a stored ingredient "green onions" outside the group, and a group of "green onion (11)" and "spring onion (1)"
+- **WHEN** the user types "green-onion" in the keep box and merges
+- **THEN** "green onion" and "spring onion" are merged into "green onions", and no row is renamed
+
+#### Scenario: A case fix beside an outside row with the same key
+- **GIVEN** a stored ingredient "scallions" outside the group, and a group of "scallion (11)" and "spring onion (1)"
+- **WHEN** the user types "Scallion" in the keep box and merges
+- **THEN** "scallion" is renamed "Scallion" and "spring onion" is merged into it, and "scallions" is suggested with "Scallion" on the next recompute
+
+#### Scenario: Typed name that is the kept row's own alias
+- **GIVEN** "scallion" has the alias "green onion", and a group of "scallion (11)" and "scallions (3)"
+- **WHEN** the user types "green onion" in the keep box and merges
+- **THEN** only "green onion" remains, with the alias "scallion" and no alias "green onion"
+
+#### Scenario: Typed name of an unticked group name
+- **GIVEN** a group of "scallion", "scallions" and "spring onion", with "scallions" unticked
+- **WHEN** the user types "Scallions" in the keep box and merges
+- **THEN** the merge is refused as invalid and nothing changes
 
 ### Requirement: A group merges all or nothing
 If any part of a group's merge fails (a rename, a merge or a not-the-same pair), nothing in the group SHALL change.

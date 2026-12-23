@@ -74,24 +74,32 @@ foreign keys.
 
 `POST /{kind}s/duplicates/merge` takes `{keep_id, keep_name?, merge_ids, not_same_ids}` and runs in one transaction.
 The group's ticked rows are `keep_id` and `merge_ids`; whichever row ends up kept, every other ticked row is merged.
-1. Pick the kept row, first match wins:
-   a. `keep_name` names a stored row outside the group exactly (ignoring case, as the unique NOCASE name does): that
-      row is kept. Checked first so a group row is never renamed onto a name another row holds.
-   b. `keep_name` has the same `name_key` as a ticked group row (`keep_id` or a `merge_ids` row): that row is kept,
-      to be renamed to `keep_name` with no alias (the old name would match the same names).
-   c. `keep_name` matches another stored row by the matching rules (key or alias): that row is kept.
-   d. Otherwise `keep_id` is kept, to be renamed to `keep_name` (if given) with its old name saved as an alias.
+1. Pick the kept row before writing anything. Find the row `keep_name` means as `match()` does, tier by tier: a row
+   whose name it is exactly (names are unique ignoring case, so at most one), else rows with its key, else the row
+   with it as an alias. Within the key tier, an outside row wins over a ticked group row, which wins over an unticked
+   one. Then act on the row found:
+
+   | Row found for `keep_name` | Kept row | Rename | Old name as alias |
+   |---|---|---|---|
+   | `keep_name` not given | `keep_id` | no | - |
+   | a row outside the group | that row | no | - |
+   | a ticked group row, by name or key (a case, accent or plural fix) | that row | to `keep_name` if the text differs | no |
+   | a ticked group row, by alias | that row | to `keep_name`, deleting that alias first | yes |
+   | an unticked group row | - | - | 422, nothing changed |
+   | none | `keep_id` | to `keep_name` | yes |
+
+   So a typed name another row already holds or shares a key with takes the merge (the spec's "already stored" rule),
+   and a group row is never renamed onto another row's name. `keep_id` also in `merge_ids` or `not_same_ids` is a 422
+   as well, checked first.
 2. Each ticked row other than the kept one (`keep_id` included, when it isn't kept) is merged into the kept row with
    `merge_item`.
-3. Only then is the kept row renamed (b, d) and, for d, its old name saved as an alias. Merging first matters: a
-   same-key sibling ("scallions" beside "scallion") always shares the group, and `add_alias` refuses a key any row
-   still holds. After step 2 the sibling is gone, and its name already became an alias where `_move_aliases` could
-   add it. The alias is skipped (no error) when its key has fewer than two letters or is already the kept row's
-   alias, as `merge_item` does.
+3. The kept row is renamed, and its old name saved as an alias where the table says so. The alias is skipped, with no
+   error, when its key has fewer than two letters or is still held by any other row's name or alias, as
+   `_move_aliases` skips such keys. That covers a same-key sibling the user left unticked ("scallions" beside
+   "scallion"), which still holds the key after step 2; a ticked sibling is merged away in step 2 first.
 4. Each of `not_same_ids` is stored as not the same as the kept row.
 
-The kept row is never an unticked group row. The request is a 422, with nothing changed, when `keep_id` is also in
-`merge_ids` or `not_same_ids`, or when `keep_name` resolves to a row in `not_same_ids`.
+The build tests each row of the table, and the skip in step 3 (task 7.1).
 
 It returns the kept row and the ids of the rows it removed, which the page uses to drop stale groups (decision 9).
 
