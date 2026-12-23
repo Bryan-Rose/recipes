@@ -2,7 +2,7 @@
 preparations and tags. Each keeps its own subclasses so the OpenAPI component
 names (TagRead, AuthorCreate, ...) stay as the frontend knows them."""
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StrictBool
 
 from app.schemas.fields import Name
 
@@ -20,7 +20,7 @@ class LookupRead(LookupWrite):
 
 class AliasedUpdate(LookupWrite):
     # The Lookups page's "Always match" box: the old name becomes an alias.
-    keep_old_name: bool = False
+    keep_old_name: StrictBool = False
 
 
 class AliasRead(BaseModel):

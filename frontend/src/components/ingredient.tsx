@@ -48,6 +48,7 @@ export function formatIngredient(item: IngredientLine, base: number | null, serv
 }
 
 function pluralize(word: string) {
+  if (/[^s]s$/.test(word)) return word // already plural ("scallions")
   if (word.endsWith('y')) return `${word.slice(0, -1)}ies`
   if (word.endsWith('s') || word.endsWith('h') || word.endsWith('x')) return `${word}es`
   return `${word}s`

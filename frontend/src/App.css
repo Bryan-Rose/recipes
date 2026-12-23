@@ -136,6 +136,20 @@
   text-decoration: none;
 }
 
+/* A label holding a stored name shows it as stored, not in the capitals other labels use. */
+.name-label {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.duplicate-names {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 1rem;
+}
+
 /* --- Recipe list ---------------------------------------------------------- */
 
 .recipe-grid {

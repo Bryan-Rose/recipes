@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
-import { NavLink, Navigate, useParams } from 'react-router'
+import { Link, NavLink, Navigate, useParams } from 'react-router'
 
+import { DUPLICATE_KINDS } from '../api/duplicates'
 import { describeError } from '../api/errors'
 import {
   authors,
@@ -18,8 +19,10 @@ import {
   useUpdateCookbook,
 } from '../api/lookups'
 import { imageUrl } from '../api/recipes'
-import type { Cookbook, Lookup } from '../api/types'
+import type { Cookbook, Lookup, LookupWithUse } from '../api/types'
 import { Combobox } from '../components/Combobox'
+import { counted } from '../components/counted'
+import { canBeAlias, fold, nameKey } from '../components/drafts'
 import { ErrorState, Loading } from '../components/Feedback'
 import { ImageField } from '../components/ImageField'
 import { LookupPicker } from '../components/LookupPicker'
@@ -44,6 +47,7 @@ export function Lookups() {
     <div className="stack">
       <div className="page-header">
         <h1>Lookups</h1>
+        <Link to={`/lookups/duplicates/${kind in DUPLICATE_KINDS ? kind : ''}`}>Find duplicates</Link>
       </div>
       <nav aria-label="Lookup types" className="row lookup-tabs">
         {TABS.map(({ kind: tab, label }) => (
@@ -62,26 +66,43 @@ function LookupList({ kind }: { kind: Kind }) {
   const { label, hooks, deleteNote } = KINDS[kind]
   const { data: items, isPending, error } = hooks.useList()
   const what = label.toLowerCase()
+  const [search, setSearch] = useState('')
+  const searchId = useId()
 
   if (isPending) return <Loading what={what} />
   if (error) return <ErrorState error={error} what={what} />
+  const rows: LookupWithUse[] = items
+  const needle = fold(search)
+  const found = rows.filter((item) => [item, ...(item.aliases ?? [])].some(({ name }) => fold(name).includes(needle)))
   return (
-    <ItemList label={label}>
-      {items.map((item: Lookup) => (
-        <LookupRow
-          key={item.id}
-          item={item}
-          others={items.filter((other: Lookup) => other.id !== item.id)}
-          hooks={hooks}
-          deleteNote={deleteNote}
-        />
-      ))}
-    </ItemList>
+    <>
+      {rows.length > 0 && (
+        <div className="field">
+          <label htmlFor={searchId}>Search {what}</label>
+          <input id={searchId} type="text" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+      )}
+      {rows.length > 0 && found.length === 0 ? (
+        <p className="empty-hint">No {what} match “{search.trim()}”.</p>
+      ) : (
+        <ItemList label={label}>
+          {found.map((item) => (
+            <LookupRow
+              key={item.id}
+              item={item}
+              others={rows.filter((other) => other.id !== item.id)}
+              hooks={hooks}
+              deleteNote={deleteNote}
+            />
+          ))}
+        </ItemList>
+      )}
+    </>
   )
 }
 
 interface LookupRowProps {
-  item: Lookup
+  item: LookupWithUse
   /** The rows it can be merged into. */
   others: Lookup[]
   hooks: Hooks
@@ -91,10 +112,17 @@ interface LookupRowProps {
 function LookupRow({ item, others, hooks, deleteNote }: LookupRowProps) {
   const update = hooks.useUpdate()
   const remove = hooks.useDelete()
+  const cookbooks = item.cookbook_count === undefined ? '' : ` · ${counted(item.cookbook_count, 'cookbook')}`
   return (
     <Row
       name={item.name}
-      extra={item.aliases?.length ? <AliasList item={item} hooks={hooks} /> : undefined}
+      detail={counted(item.recipe_count, 'recipe') + cookbooks}
+      extra={
+        <>
+          {item.aliases?.length ? <AliasList item={item} hooks={hooks} /> : null}
+          {item.not_duplicates?.length ? <NotDuplicateList item={item} hooks={hooks} /> : null}
+        </>
+      }
       confirmText={`Delete “${item.name}”?${deleteNote} This cannot be undone.`}
       onDelete={() => remove.mutate(item.id)}
       deleting={remove.isPending}
@@ -105,7 +133,9 @@ function LookupRow({ item, others, hooks, deleteNote }: LookupRowProps) {
             initial={item.name}
             saving={update.isPending}
             error={update.error}
-            onSave={(name) => update.mutate({ id: item.id, name }, { onSuccess: close })}
+            // Tags have no aliases, so nothing could remember the old name.
+            offerAlias={item.aliases !== undefined && canBeAlias(item.name)}
+            onSave={(name, keepOldName) => update.mutate({ id: item.id, name, keepOldName }, { onSuccess: close })}
             onCancel={close}
           />
           {others.length > 0 && <MergeForm item={item} others={others} hooks={hooks} />}
@@ -119,30 +149,64 @@ function LookupRow({ item, others, hooks, deleteNote }: LookupRowProps) {
 function AliasList({ item, hooks }: { item: Lookup; hooks: Hooks }) {
   const remove = hooks.useDeleteAlias()
   return (
+    <NameList
+      intro="Also matches:"
+      label={`Aliases of ${item.name}`}
+      names={item.aliases ?? []}
+      removeLabel={(name) => `Remove alias “${name}”`}
+      onRemove={(alias) => {
+        if (confirm(`Stop matching “${alias.name}” to “${item.name}”? Recipes keep what they use.`))
+          remove.mutate({ id: item.id, aliasId: alias.id })
+      }}
+      removing={remove.isPending}
+      error={remove.error}
+    />
+  )
+}
+
+/** The rows this one was marked "not the same" as; removing one lets the Duplicates page suggest the two again. */
+function NotDuplicateList({ item, hooks }: { item: LookupWithUse; hooks: Hooks }) {
+  const remove = hooks.useDeleteNotDuplicate()
+  return (
+    <NameList
+      intro="Not the same as:"
+      label={`Not the same as ${item.name}`}
+      names={item.not_duplicates ?? []}
+      removeLabel={(name) => `Allow “${name}” as a duplicate again`}
+      onRemove={(other) => remove.mutate({ id: item.id, otherId: other.id })}
+      removing={remove.isPending}
+      error={remove.error}
+    />
+  )
+}
+
+interface NameListProps {
+  intro: string
+  label: string
+  names: readonly { id: number; name: string }[]
+  removeLabel: (name: string) => string
+  onRemove: (item: { id: number; name: string }) => void
+  removing: boolean
+  error: unknown
+}
+
+function NameList({ intro, label, names, removeLabel, onRemove, removing, error }: NameListProps) {
+  return (
     <div className="stack">
       <div className="row">
-        <span className="muted">Also matches:</span>
-        <ul className="row alias-list" aria-label={`Aliases of ${item.name}`}>
-          {item.aliases?.map((alias) => (
-            <li key={alias.id} className="row">
-              {alias.name}
-              <button
-                type="button"
-                className="ghost"
-                aria-label={`Remove alias “${alias.name}”`}
-                disabled={remove.isPending}
-                onClick={() => {
-                  if (confirm(`Stop matching “${alias.name}” to “${item.name}”? Recipes keep what they use.`))
-                    remove.mutate({ id: item.id, aliasId: alias.id })
-                }}
-              >
+        <span className="muted">{intro}</span>
+        <ul className="row alias-list" aria-label={label}>
+          {names.map((item) => (
+            <li key={item.id} className="row">
+              {item.name}
+              <button type="button" className="ghost" aria-label={removeLabel(item.name)} disabled={removing} onClick={() => onRemove(item)}>
                 ×
               </button>
             </li>
           ))}
         </ul>
       </div>
-      {remove.error != null && <p className="error-box">{describeError(remove.error)}</p>}
+      {error != null && <p className="error-box">{describeError(error)}</p>}
     </div>
   )
 }
@@ -251,7 +315,7 @@ function CookbookRow({ cookbook }: { cookbook: Cookbook }) {
   return (
     <Row
       name={cookbook.name}
-      detail={`${cookbook.author.name} · ${count} ${count === 1 ? 'recipe' : 'recipes'}`}
+      detail={`${cookbook.author.name} · ${counted(count, 'recipe')}`}
       confirmText={confirmText}
       onDelete={() => remove.mutate(cookbook.id)}
       deleting={remove.isPending}
@@ -366,14 +430,18 @@ interface NameFormProps {
   initial: string
   saving: boolean
   error: unknown
-  onSave: (name: string) => void
+  /** Offers to keep the old name as an alias, when the new one wouldn't already match it. */
+  offerAlias?: boolean
+  onSave: (name: string, keepOldName: boolean) => void
   onCancel: () => void
   children?: ReactNode
 }
 
-function NameForm({ initial, saving, error, onSave, onCancel, children }: NameFormProps) {
+function NameForm({ initial, saving, error, offerAlias = false, onSave, onCancel, children }: NameFormProps) {
   const [name, setName] = useState(initial)
+  const [keepOldName, setKeepOldName] = useState(false)
   const inputId = useId()
+  const canKeepOldName = offerAlias && name.trim() !== '' && nameKey(name) !== nameKey(initial)
 
   return (
     <form
@@ -381,7 +449,7 @@ function NameForm({ initial, saving, error, onSave, onCancel, children }: NameFo
       aria-label={`Edit ${initial}`}
       onSubmit={(event) => {
         event.preventDefault()
-        onSave(name.trim())
+        onSave(name.trim(), canKeepOldName && keepOldName)
       }}
     >
       <div className="field-grid">
@@ -391,6 +459,12 @@ function NameForm({ initial, saving, error, onSave, onCancel, children }: NameFo
         </div>
         {children}
       </div>
+      {canKeepOldName && (
+        <label className="row name-label">
+          <input type="checkbox" checked={keepOldName} onChange={(e) => setKeepOldName(e.target.checked)} />
+          Always match “{initial}” to this
+        </label>
+      )}
       {error != null && <p className="error-box">{describeError(error)}</p>}
       <div className="row">
         <button type="submit" className="primary" disabled={saving}>

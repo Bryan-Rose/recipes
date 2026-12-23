@@ -115,6 +115,9 @@ export interface RecipeInitial {
   pendingAuthor?: string
 }
 
+/** Trimmed, lower-cased and without accents, for searches that ignore both. */
+export const fold = (text: string) => text.trim().toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+
 /**
  * The name trimmed, lower-cased and without accents, hyphens as spaces, and its last word in the singular by the
  * common English endings: "Onions" gives "onion", "All-Purpose Flour" "all purpose flour", "jalapeños" "jalapeno",
@@ -123,12 +126,7 @@ export interface RecipeInitial {
  * src/test/name-matching.json.
  */
 export function nameKey(name: string): string {
-  const word = name
-    .trim()
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .replaceAll('-', ' ')
+  const word = fold(name).replaceAll('-', ' ')
   if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`
   if (/(ch|sh|x|z|ss|o)es$/.test(word)) return word.slice(0, -2)
   if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) return word.slice(0, -1)

@@ -192,8 +192,8 @@ ticked names into it.
 
 ### Requirement: A kept name already stored takes the merge
 When the keep box holds text that means a stored row outside the group, every ticked name SHALL be merged into that
-row. The text means the row an import of it would match: an exact name first (ignoring case), then a shared key, then
-an alias; among rows sharing its key, a row outside the group comes first. So text that is a group name in other
+row. The text means the row an import of it would match, except that among rows sharing its key, a row outside the group
+comes first: an exact name (ignoring case), then a shared key, then an alias. So text that is a group name in other
 letter case means that group row (a case fix), even when an outside row shares its key.
 
 #### Scenario: Typed name already stored

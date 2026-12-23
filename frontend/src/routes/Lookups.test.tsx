@@ -90,6 +90,128 @@ describe('lookups', () => {
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Aliases of green onion' })).not.toBeInTheDocument())
   })
 
+  it('searches names and aliases, ignoring case and accents, and shows how much each row is used', async () => {
+    server.use(
+      http.get('/api/ingredients/', () =>
+        HttpResponse.json([
+          { id: 1, name: 'green onion', aliases: [{ id: 9, name: 'scallion' }], recipe_count: 11 },
+          { id: 2, name: 'jalapeño', aliases: [], recipe_count: 0 },
+          { id: 3, name: 'potato', aliases: [], recipe_count: 1 },
+          { id: 4, name: 'sweet potato', aliases: [], recipe_count: 2 },
+        ]),
+      ),
+    )
+    const user = userEvent.setup()
+    show('/lookups/ingredients')
+    const search = await screen.findByRole('textbox', { name: 'Search ingredients' })
+    const names = () => within(screen.getByRole('list', { name: 'Ingredients' })).getAllByRole('listitem').map((row) => row.getAttribute('aria-label')).filter(Boolean)
+
+    expect(within(screen.getByRole('listitem', { name: 'green onion' })).getByText(/11 recipes/)).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'potato' })).getByText(/1 recipe$/)).toBeInTheDocument()
+    for (const [text, found] of [['pot', ['potato', 'sweet potato']], ['SCAL', ['green onion']], ['Jalapen', ['jalapeño']]] as const) {
+      await user.clear(search)
+      await user.type(search, text)
+      expect(names()).toEqual(found)
+    }
+    await user.type(search, 'zzz')
+    expect(screen.getByText('No ingredients match “Jalapenzzz”.')).toBeInTheDocument()
+  })
+
+  it("shows an author's cookbooks too", async () => {
+    server.use(http.get('/api/authors/', () => HttpResponse.json([{ ...julia, recipe_count: 102, cookbook_count: 1 }])))
+    show('/lookups/authors')
+    expect(within(await screen.findByRole('listitem', { name: 'Julia Child' })).getByText(/102 recipes · 1 cookbook$/)).toBeInTheDocument()
+  })
+
+  async function editName(from: string, to: string) {
+    const user = userEvent.setup()
+    show('/lookups/measurements')
+    const row = within(await screen.findByRole('listitem', { name: from }))
+    await user.click(row.getByRole('button', { name: 'Edit' }))
+    await user.clear(row.getByLabelText('Name'))
+    await user.type(row.getByLabelText('Name'), to)
+    return { user, row }
+  }
+
+  it.each([
+    [true, { name: 'tablespoon', keep_old_name: true }],
+    [false, { name: 'tablespoon' }],
+  ])('offers to always match the old name on a rename (ticked: %s)', async (ticked, body) => {
+    let patched: unknown
+    server.use(
+      http.get('/api/measurements/', () => HttpResponse.json([{ id: 3, name: 'soup spoon', aliases: [] }])),
+      http.patch('/api/measurements/3', async ({ request }) => {
+        patched = await request.json()
+        return HttpResponse.json({ id: 3, name: 'tablespoon', aliases: [] })
+      }),
+    )
+    const { user, row } = await editName('soup spoon', 'tablespoon')
+    const box = row.getByRole('checkbox', { name: 'Always match “soup spoon” to this' })
+    expect(box).not.toBeChecked()
+    if (ticked) await user.click(box)
+    await user.click(row.getByRole('button', { name: 'Save' }))
+    await expect.poll(() => patched).toEqual(body)
+  })
+
+  it.each([
+    ['T', 'tablespoon'],
+    ['Tablespoons', 'tablespoon'],
+  ])('does not offer it from %s to %s', async (from, to) => {
+    server.use(http.get('/api/measurements/', () => HttpResponse.json([{ id: 3, name: from, aliases: [] }])))
+    const { row } = await editName(from, to)
+    expect(row.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('explains an old name another row still matches', async () => {
+    server.use(
+      http.get('/api/measurements/', () => HttpResponse.json([{ id: 3, name: 'soup spoon', aliases: [] }])),
+      http.patch('/api/measurements/3', () => HttpResponse.json({ detail: 'That name already matches an alias or row' }, { status: 409 })),
+    )
+    const { user, row } = await editName('soup spoon', 'tablespoon')
+    await user.click(row.getByRole('checkbox'))
+    await user.click(row.getByRole('button', { name: 'Save' }))
+    expect(await row.findByText(/^Another row already matches the old or the new name/)).toBeInTheDocument()
+  })
+
+  it('lists the rows marked not the same, and removes one', async () => {
+    let removed = false
+    server.use(
+      http.get('/api/ingredients/', () =>
+        HttpResponse.json([{ id: 1, name: 'scallion', aliases: [], not_duplicates: removed ? [] : [{ id: 2, name: 'shallot' }] }]),
+      ),
+      http.delete('/api/ingredients/1/not-duplicates/2', () => {
+        removed = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const user = userEvent.setup()
+    show('/lookups/ingredients')
+
+    await user.click(await screen.findByRole('button', { name: 'Allow “shallot” as a duplicate again' }))
+
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Not the same as scallion' })).not.toBeInTheDocument())
+  })
+
+  it('finds the merge target by typing', async () => {
+    mockConfirm(true)
+    let merged = false
+    server.use(
+      http.get('/api/ingredients/', () => HttpResponse.json(['green onion', 'leek', 'scallion'].map((name, id) => ({ id: id + 1, name, aliases: [] })))),
+      http.post('/api/ingredients/3/merge/1', () => {
+        merged = true
+        return HttpResponse.json({ id: 1, name: 'green onion', aliases: [] })
+      }),
+    )
+    const user = userEvent.setup()
+    show('/lookups/ingredients')
+    const row = within(await screen.findByRole('listitem', { name: 'scallion' }))
+    await user.click(row.getByRole('button', { name: 'Edit' }))
+    await user.type(row.getByLabelText('Merge into'), 'green on')
+    await user.click(row.getByRole('option', { name: 'green onion' }))
+    await user.click(row.getByRole('button', { name: 'Merge' }))
+    await expect.poll(() => merged).toBe(true)
+  })
+
   it('merges a duplicate into the row picked, after asking', async () => {
     const asked = mockConfirm(true)
     let merged = false
