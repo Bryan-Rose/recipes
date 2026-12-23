@@ -34,6 +34,7 @@ importing from the site.
 
 ## Impact
 
+- Needs #241 (the Duplicates page, done) and #235 (short preparations, in #248) merged before a book is imported for real.
 - Backend: `scripts/import_book.py`, a new `services/epub.py`, `services/imports.py`, the `recipe_imports` model, one
   migration (three nullable columns and the indexes), and Pillow as a new dependency.
 - API: import records gain the source `cookbook` and the book's file name.

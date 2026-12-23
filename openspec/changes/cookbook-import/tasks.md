@@ -21,15 +21,15 @@
 - [ ] 4.1 Add Pillow and convert a book picture to the full image and thumbnail at `photos.ts`'s sizes; verify with pytest (PNG with transparency, GIF, a large JPEG scaled down, a small one not scaled up, a broken file)
 - [ ] 4.2 Write `scripts/import_book.py`'s report and options; verify with pytest that it sends no request and saves nothing, for the spec's report and correction scenarios
 - [ ] 4.3 Add `--run`: the cookbook with its author and cover, then each recipe with its new names in one commit; verify with pytest through a fake API (matched and new names, a name shared by two recipes, a failed save that leaves no new names behind, the recipe's cookbook, page, image and import)
-- [ ] 4.4 Skip saved pieces, refuse another layout, reuse the cookbook, and report failures and the summary; verify with pytest for each re-run, failure and summary scenario
-- [ ] 4.5 Document the steps in `README.md` (back up, check, `--limit`, run, clean up, copy `data/`), and update `AGENTS.md`'s project state and commands; verify the documented commands run
+- [ ] 4.4 Skip saved pieces, refuse another layout or title, reuse the cookbook, and report failures and the summary; verify with pytest for each re-run, failure and summary scenario
+- [ ] 4.5 Document the steps in `README.md` (back up, check, `--limit`, run, clean up, then copy `data/` only to a server without data, or run on the server), and update `AGENTS.md`'s project state and commands; verify the documented commands run
 
 ## 5. End to end
 
 - [ ] 5.1 Add an e2e journey: import a two-recipe EPUB in the backend container through the mock API during `make e2e`, then see a recipe with its cookbook, page and photo, and open its original; verify `make e2e` passes
 - [ ] 5.2 Run `make check-full`; verify it passes
 
-## 6. First book
+## 6. First book (after #235 is merged)
 
 - [ ] 6.1 Check all 30 books with the report alone (free); verify the recipe count of each is in the PR body, with any book that needs options
 - [ ] 6.2 Import "Dinner in One" for real into a scratch database (about $3) and compare ten recipes with the book, photos and pages included; verify the cost, failures, new names and any mistakes found are in the PR body

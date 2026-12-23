@@ -35,8 +35,11 @@ limit removes. The average piece is 2,070 characters.
 `--split toc|file|title`, `--skip 7,9`, `--include 12` and `--limit N` (a cheap trial of the first N) adjust it.
 `--user` is who the recipes are attributed to; an unknown user is an error.
 
-It runs on the maintainer's computer against the database the settings name, and `data/` is copied to the server
-afterwards. That replaces the server's data, which is fine while there is no production server. The README says so.
+It runs on the maintainer's computer against the database the settings name (the user's choice). There is no production
+server yet, so `data/` becomes the server's first data: it is copied only to a server that has no `data/app.db`. It must
+never be copied over existing data, since that would replace the server's recipes, users, images and originals. Once a
+server has data, back up its `data/` and run the same script there with `docker compose exec`, the book copied into the
+container. The README will give both ways, with that check first.
 
 ### 2. Splitting (`services/epub.py`, standard library only)
 
@@ -45,8 +48,8 @@ more entries); `html.parser` turns each file into text lines, noting where ids, 
 `recipe_title` elements fall. A layout is a list of cut points; a piece runs from one to the next. Title cuts also end at
 the end of their file, or a chapter's last recipe would run into the next chapter (this happened in both title books).
 
-- **Which pieces are recipes:** at least four lines that start with an amount ("½ cup", "2 garlic cloves", "Pinch of",
-  "Kosher salt"), and at most 12,000 characters. A yield line isn't usable: books write it many ways, some not at all.
+- **Which pieces are recipes:** at least four lines that start as ingredient lines do, with an amount ("½ cup", "2 garlic
+  cloves", "Pinch of") or as a salt line without one ("Kosher salt"), and at most 12,000 characters. A yield line isn't usable: books write it many ways, some not at all.
 - **Which layout:** the table of contents, unless another finds more than 1.5 times as many recipes. The eight books that
   need another find at least eight times as many, and where the table of contents works the others are within about 5%
   or far below.
@@ -57,7 +60,7 @@ the end of their file, or a chapter's last recipe would run into the next chapte
 
 ### 3. A sub-recipe follows the book's own structure
 
-One piece is one recipe, with groups (the user's choice). Where a book lists a sub-recipe as an entry or title of its
+One piece is one recipe, and Claude puts a sub-recipe's lines in an ingredient group, as imports do today. Where a book lists a sub-recipe as an entry or title of its
 own ("Mustard Sauce" in Barefoot in Paris), it is its own piece and so its own recipe. Code can't tell such a sauce from
 a real recipe, and the user can `--skip` it.
 
@@ -92,7 +95,8 @@ piece number is its position in the split, so the record of a book holds for one
 `--split` differs from before, piece numbers would mean other recipes. So `book_piece` stores the layout with the
 number ("toc-12"), and the script refuses a book already imported with another layout.
 
-A later run uses the cookbook of the recipes already saved from that hash, whatever `--title` says.
+A later run uses the cookbook of the recipes already saved from that hash. If `--title` or `--author` is given and
+differs from it, the script stops and says to rename the cookbook on the Lookups page instead.
 
 ### 7. Originals
 

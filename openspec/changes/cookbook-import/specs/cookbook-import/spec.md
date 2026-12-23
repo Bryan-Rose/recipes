@@ -37,8 +37,8 @@ be able to choose another.
 - **THEN** each piece runs from one title to the next, and the last in a file ends with that file
 
 ### Requirement: Only pieces that look like recipes are imported
-A piece SHALL count as a recipe when at least four of its lines start like an ingredient line and it is no longer than a
-recipe can be. Others, such as the introduction, chapter openings and the index, SHALL be left out. The user SHALL be
+A piece SHALL count as a recipe when at least four of its lines start like an ingredient line and it is at most
+12,000 characters long. Others, such as the introduction, chapter openings and the index, SHALL be left out. The user SHALL be
 able to leave out a piece that was counted and include one that wasn't.
 
 #### Scenario: Front and back matter
@@ -75,6 +75,11 @@ author. An author named inside a recipe SHALL be ignored.
 - **GIVEN** a book whose file gives the title "Dinner in One: Exceptional & Easy One-Pan Meals"
 - **WHEN** the user imports it with the title "Dinner in One"
 - **THEN** the cookbook is named "Dinner in One"
+
+#### Scenario: Another title on a later run
+- **GIVEN** recipes of a book are saved under the cookbook "Dinner in One"
+- **WHEN** the user runs the same book again with the title "One-Pan Dinners"
+- **THEN** the run is refused before anything is read, and no second cookbook is created
 
 ### Requirement: Page numbers come from the book
 Each recipe SHALL get the page its piece starts on, from the book's own page markers, and no page when the book has none.
