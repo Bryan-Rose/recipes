@@ -48,6 +48,13 @@ export type RecipeIngredientUpdate = Schemas['RecipeIngredientUpdate']
 /** The lookup tables share a shape: an id and a unique name. All but tags also have aliases, other names that match the row. */
 export type Lookup = { id: number; name: string; aliases?: readonly Alias[] }
 export type Alias = Schemas['AliasRead']
+/** A row as the lookup lists return it: how much it's used and, for the kinds on the Duplicates page, its "not the same" rows. */
+export type LookupWithUse = Lookup & { recipe_count: number; cookbook_count?: number; not_duplicates?: readonly Lookup[] }
+
+export type DuplicateGroup = Schemas['DuplicateGroup']
+export type DuplicateMerge = Schemas['DuplicateMerge']
+export type DuplicateMergeResult = Schemas['DuplicateMergeResult']
+export type LookupUse = Schemas['LookupUse']
 
 export type ShoppingList = Schemas['ShoppingListRead']
 export type ShoppingLine = Schemas['ShoppingLine']

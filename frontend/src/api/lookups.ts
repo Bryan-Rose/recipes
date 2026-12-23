@@ -10,7 +10,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from './client'
-import type { Author, Cookbook, CookbookCreate, CookbookUpdate, ImageUpload, Ingredient, Lookup, Measurement, Preparation, Tag } from './types'
+import type { Author, Cookbook, CookbookCreate, CookbookUpdate, ImageUpload, Ingredient, Lookup, LookupWithUse, Measurement, Preparation, Tag } from './types'
 
 /**
  * `name` is unique on all of these tables, and POSTing a duplicate returns 409.
@@ -64,8 +64,16 @@ function lookupHooks<T extends Lookup>(resource: string, usedBy: string) {
 
     useUpdate: () =>
       useMutation({
-        mutationFn: ({ id, name }: { id: number; name: string }) =>
-          api.patch<T>(`${path}${id}`, { name }).catch(explainConflict(`Another one is already called “${name}”.`)),
+        /** `keepOldName` makes the old name an alias, so imports of it keep finding the row. Not for tags. */
+        mutationFn: ({ id, name, keepOldName }: { id: number; name: string; keepOldName?: boolean }) =>
+          api.patch<T>(`${path}${id}`, { name, ...(keepOldName && { keep_old_name: true }) }).catch((error: unknown) => {
+            // "Already exists" is the unique name; any other 409 is a clash with an alias or a similar name.
+            const message =
+              keepOldName && error instanceof ApiError && error.message !== 'Already exists'
+                ? 'Another row already matches the old or the new name. Merge the two, or save without “Always match”.'
+                : `Another one is already called “${name}”.`
+            return explainConflict(message)(error)
+          }),
       }),
 
     useDelete: () =>
@@ -81,6 +89,12 @@ function lookupHooks<T extends Lookup>(resource: string, usedBy: string) {
           api.post<T>(`${path}${id}/merge/${intoId}`, undefined).catch(mergeClash),
       }),
 
+    /** Lets two rows marked "not the same" be suggested as duplicates again. */
+    useDeleteNotDuplicate: () =>
+      useMutation({
+        mutationFn: ({ id, otherId }: { id: number; otherId: number }) => api.delete(`${path}${id}/not-duplicates/${otherId}`),
+      }),
+
     /** Removes one of row `id`'s aliases; tags have none. Recipes keep the rows they use. */
     useDeleteAlias: () =>
       useMutation({
@@ -89,12 +103,12 @@ function lookupHooks<T extends Lookup>(resource: string, usedBy: string) {
   }
 }
 
-export const ingredients = lookupHooks<Ingredient>('ingredients', 'a recipe')
-export const measurements = lookupHooks<Measurement>('measurements', 'a recipe')
-export const preparations = lookupHooks<Preparation>('preparations', 'a recipe')
-export const authors = lookupHooks<Author>('authors', 'a cookbook')
+export const ingredients = lookupHooks<Ingredient & LookupWithUse>('ingredients', 'a recipe')
+export const measurements = lookupHooks<Measurement & LookupWithUse>('measurements', 'a recipe')
+export const preparations = lookupHooks<Preparation & LookupWithUse>('preparations', 'a recipe')
+export const authors = lookupHooks<Author & LookupWithUse>('authors', 'a cookbook')
 // Deleting a tag removes it from its recipes, so its delete never conflicts.
-export const tags = lookupHooks<Tag>('tags', 'a recipe')
+export const tags = lookupHooks<Tag & LookupWithUse>('tags', 'a recipe')
 
 export const useIngredients = ingredients.useList
 export const useCreateIngredient = ingredients.useCreate

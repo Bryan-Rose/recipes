@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     images_dir: Path = Path("images")
     # What each import sent to Claude (pasted text, photos, page HTML). Docker: /data/imports.
     imports_dir: Path = Path("imports")
+    # One line per lookup merge, rename and "not the same", to undo a mistake by hand. Docker: /data/lookup-changes.log.
+    lookup_log: Path = Path("lookup-changes.log")
 
     # Signs the short-lived cookie that carries OIDC state through the IdP
     # round trip. A random default only breaks logins that span a restart.

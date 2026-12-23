@@ -74,7 +74,8 @@ foreign keys.
 
 `POST /{kind}s/duplicates/merge` takes `{keep_id, keep_name?, merge_ids, not_same_ids}` and runs in one transaction.
 The group's ticked rows are `keep_id` and `merge_ids`; whichever row ends up kept, every other ticked row is merged.
-1. Pick the kept row before writing anything. Find the row `keep_name` means as `match()` does, tier by tier: a row
+1. Pick the kept row before writing anything. Find the row `keep_name` means as an import would (`match()`),
+   except that among rows sharing its key, an outside row comes first. Tier by tier: a row
    whose name it is exactly (names are unique ignoring case, so at most one), else rows with its key, else the row
    with it as an alias. Within the key tier, an outside row wins over a ticked group row, which wins over an unticked
    one. Then act on the row found:
@@ -103,8 +104,8 @@ The build tests each row of the table, and the skip in step 3 (task 7.1).
 
 It returns the kept row and the ids of the rows it removed, which the page uses to drop stale groups (decision 9).
 
-`merge_item` and the rename stop committing; the route commits once at the end (as `add_alias` already leaves the
-commit to its caller), and the single-row merge and rename routes commit for themselves. So any collision rolls the
+The merge itself moves into `merge_rows`, which doesn't commit: `merge_item` (the single-row merge) commits after it, and
+`merge_group` commits once at the end. `rename_item` does the same for a single rename. So any collision rolls the
 whole group back as a 409. The frontend sends as `keep_id` the keep box's name when it's one of the group's (always ticked,
 see below), else the most used ticked name, with the typed text as `keep_name` whenever it isn't exactly a group name; the other ticked
 names as `merge_ids`; and the unticked ones as `not_same_ids`. "Not the same" for a whole group is the pair route,

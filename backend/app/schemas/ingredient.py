@@ -1,13 +1,17 @@
-from app.schemas.lookup import AliasedRead, LookupWrite
+from app.schemas.lookup import AliasedRead, AliasedUpdate, DedupedUse, LookupWrite
 
 
 class IngredientCreate(LookupWrite):
     pass
 
 
-class IngredientUpdate(LookupWrite):
+class IngredientUpdate(AliasedUpdate):
     pass
 
 
 class IngredientRead(AliasedRead):
+    pass
+
+
+class IngredientWithUse(IngredientRead, DedupedUse):
     pass

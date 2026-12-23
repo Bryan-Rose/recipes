@@ -54,13 +54,13 @@ silently lose its body, so `client.ts` never rewrites a path.
 ```
 src/
   api/        client.ts (fetch wrapper), errors.ts, types.ts, schema.d.ts (generated), and TanStack Query
-              hooks per area: auth, users, recipes, lookups, shopping, mealPlan
+              hooks per area: auth, users, recipes, lookups, duplicates, shopping, mealPlan
   components/ drafts.ts (form-shaped types), photos.ts (uploads → JPEG and thumbnail), Combobox (the
               type-to-filter picker for every database-backed list; LookupPicker adds “Add …” for new rows),
               shared form pieces
   routes/     RecipeList, RecipeDetail, RecipeEdit → Create/EditRecipeForm, ImportRecipe (paste, photos or link → review in
               CreateRecipeForm), ImportCosts, Cookbooks (index, cookbook, author), MealPlan, ShoppingList, Lookups,
-              LoginPage, Account, UserAdmin
+              Duplicates, LoginPage, Account, UserAdmin
   styles/     tokens.css — the whole palette, light and dark
 ```
 

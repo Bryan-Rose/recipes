@@ -17,8 +17,9 @@ export function createQueryClient(): QueryClient {
       onError: handleUnauthorized,
       // A handful of users and a small dataset: refetching whatever is on screen after any change,
       // even a failed one, is cheap and spares tracking what each mutation touches. Awaited, so a
-      // mutation resolves only once the screen's data is fresh.
-      onSettled: (): Promise<void> => queryClient.invalidateQueries(),
+      // mutation resolves only once the screen's data is fresh. The exception is a query marked `manual`
+      // (the Duplicates page's suggestions, slow to compute), which its page refetches when asked.
+      onSettled: (): Promise<void> => queryClient.invalidateQueries({ predicate: (query) => !query.meta?.manual }),
     }),
     defaultOptions: {
       queries: {

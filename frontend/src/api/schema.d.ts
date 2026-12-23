@@ -255,6 +255,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ingredients/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ingredient Duplicates
+         * @description Groups of names that look like the same thing, likeliest first; with a cookbook, only those with a name new from it.
+         */
+        get: operations["list_ingredient_duplicates_ingredients_duplicates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredients/duplicates/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Ingredient Duplicates
+         * @description Merges a group into one row, all or nothing, and marks not_same_ids as not the same as that row.
+         */
+        post: operations["merge_ingredient_duplicates_ingredients_duplicates_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredients/{ingredient_id}/uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ingredient Uses
+         * @description Up to three recipe lines that name this row.
+         */
+        get: operations["list_ingredient_uses_ingredients__ingredient_id__uses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredients/{ingredient_id}/not-duplicates/{other_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Ingredient Not Duplicate
+         * @description Marks two rows as not the same, so they're never suggested as duplicates. Marking them again changes nothing.
+         */
+        post: operations["mark_ingredient_not_duplicate_ingredients__ingredient_id__not_duplicates__other_id__post"];
+        /**
+         * Unmark Ingredient Not Duplicate
+         * @description Lets two rows marked as not the same be suggested as duplicates again.
+         */
+        delete: operations["unmark_ingredient_not_duplicate_ingredients__ingredient_id__not_duplicates__other_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ingredients/": {
         parameters: {
             query?: never;
@@ -332,6 +416,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/measurements/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Measurement Duplicates
+         * @description Groups of names that look like the same thing, likeliest first; with a cookbook, only those with a name new from it.
+         */
+        get: operations["list_measurement_duplicates_measurements_duplicates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/measurements/duplicates/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Measurement Duplicates
+         * @description Merges a group into one row, all or nothing, and marks not_same_ids as not the same as that row.
+         */
+        post: operations["merge_measurement_duplicates_measurements_duplicates_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/measurements/{measurement_id}/uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Measurement Uses
+         * @description Up to three recipe lines that name this row.
+         */
+        get: operations["list_measurement_uses_measurements__measurement_id__uses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/measurements/{measurement_id}/not-duplicates/{other_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Measurement Not Duplicate
+         * @description Marks two rows as not the same, so they're never suggested as duplicates. Marking them again changes nothing.
+         */
+        post: operations["mark_measurement_not_duplicate_measurements__measurement_id__not_duplicates__other_id__post"];
+        /**
+         * Unmark Measurement Not Duplicate
+         * @description Lets two rows marked as not the same be suggested as duplicates again.
+         */
+        delete: operations["unmark_measurement_not_duplicate_measurements__measurement_id__not_duplicates__other_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/measurements/": {
         parameters: {
             query?: never;
@@ -404,6 +572,90 @@ export interface paths {
          * @description Removes one of this row's aliases. Recipes keep the rows they name.
          */
         delete: operations["delete_measurement_alias_measurements__measurement_id__aliases__alias_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preparations/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Preparation Duplicates
+         * @description Groups of names that look like the same thing, likeliest first; with a cookbook, only those with a name new from it.
+         */
+        get: operations["list_preparation_duplicates_preparations_duplicates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preparations/duplicates/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Preparation Duplicates
+         * @description Merges a group into one row, all or nothing, and marks not_same_ids as not the same as that row.
+         */
+        post: operations["merge_preparation_duplicates_preparations_duplicates_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preparations/{preparation_id}/uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Preparation Uses
+         * @description Up to three recipe lines that name this row.
+         */
+        get: operations["list_preparation_uses_preparations__preparation_id__uses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preparations/{preparation_id}/not-duplicates/{other_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Preparation Not Duplicate
+         * @description Marks two rows as not the same, so they're never suggested as duplicates. Marking them again changes nothing.
+         */
+        post: operations["mark_preparation_not_duplicate_preparations__preparation_id__not_duplicates__other_id__post"];
+        /**
+         * Unmark Preparation Not Duplicate
+         * @description Lets two rows marked as not the same be suggested as duplicates again.
+         */
+        delete: operations["unmark_preparation_not_duplicate_preparations__preparation_id__not_duplicates__other_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1080,6 +1332,27 @@ export interface components {
         AuthorUpdate: {
             /** Name */
             name: string;
+            /**
+             * Keep Old Name
+             * @default false
+             */
+            keep_old_name: boolean;
+        };
+        /**
+         * AuthorWithUse
+         * @description What the author routes return; cookbooks and recipes nest the plain AuthorRead.
+         */
+        AuthorWithUse: {
+            /** Name */
+            name: string;
+            /** Id */
+            id: number;
+            /** Aliases */
+            aliases: components["schemas"]["AliasRead"][];
+            /** Recipe Count */
+            recipe_count: number;
+            /** Cookbook Count */
+            cookbook_count: number;
         };
         /** CookbookCreate */
         CookbookCreate: {
@@ -1140,6 +1413,40 @@ export interface components {
              * Format: date
              */
             end: string;
+        };
+        /**
+         * DuplicateGroup
+         * @description Names that look like the same thing, most used first.
+         */
+        DuplicateGroup: {
+            /** Rows */
+            rows: components["schemas"]["DuplicateRow"][];
+        };
+        /** DuplicateMerge */
+        DuplicateMerge: {
+            /** Keep Id */
+            keep_id: number;
+            /** Keep Name */
+            keep_name?: string | null;
+            /** Merge Ids */
+            merge_ids: number[];
+            /** Not Same Ids */
+            not_same_ids: number[];
+        };
+        /** DuplicateMergeResult */
+        DuplicateMergeResult: {
+            kept: components["schemas"]["LookupRead"];
+            /** Removed Ids */
+            removed_ids: number[];
+        };
+        /** DuplicateRow */
+        DuplicateRow: {
+            /** Name */
+            name: string;
+            /** Id */
+            id: number;
+            /** Recipe Count */
+            recipe_count: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1285,6 +1592,24 @@ export interface components {
         IngredientUpdate: {
             /** Name */
             name: string;
+            /**
+             * Keep Old Name
+             * @default false
+             */
+            keep_old_name: boolean;
+        };
+        /** IngredientWithUse */
+        IngredientWithUse: {
+            /** Recipe Count */
+            recipe_count: number;
+            /** Not Duplicates */
+            not_duplicates: components["schemas"]["LookupRead"][];
+            /** Name */
+            name: string;
+            /** Id */
+            id: number;
+            /** Aliases */
+            aliases: components["schemas"]["AliasRead"][];
         };
         /**
          * LineAliases
@@ -1307,6 +1632,31 @@ export interface components {
              * Format: password
              */
             password: string;
+        };
+        /** LookupRead */
+        LookupRead: {
+            /** Name */
+            name: string;
+            /** Id */
+            id: number;
+        };
+        /**
+         * LookupUse
+         * @description A recipe line that names a lookup row.
+         */
+        LookupUse: {
+            recipe: components["schemas"]["LookupUseRecipe"];
+            line: components["schemas"]["RecipeIngredientRead"];
+        };
+        /** LookupUseRecipe */
+        LookupUseRecipe: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            cookbook: components["schemas"]["LookupRead"] | null;
+            /** Cookbook Page */
+            cookbook_page: number | null;
         };
         /**
          * MatchedIngredient
@@ -1355,6 +1705,24 @@ export interface components {
         MeasurementUpdate: {
             /** Name */
             name: string;
+            /**
+             * Keep Old Name
+             * @default false
+             */
+            keep_old_name: boolean;
+        };
+        /** MeasurementWithUse */
+        MeasurementWithUse: {
+            /** Recipe Count */
+            recipe_count: number;
+            /** Not Duplicates */
+            not_duplicates: components["schemas"]["LookupRead"][];
+            /** Name */
+            name: string;
+            /** Id */
+            id: number;
+            /** Aliases */
+            aliases: components["schemas"]["AliasRead"][];
         };
         /**
          * NewRecipeIngredient
@@ -1452,6 +1820,24 @@ export interface components {
         PreparationUpdate: {
             /** Name */
             name: string;
+            /**
+             * Keep Old Name
+             * @default false
+             */
+            keep_old_name: boolean;
+        };
+        /** PreparationWithUse */
+        PreparationWithUse: {
+            /** Recipe Count */
+            recipe_count: number;
+            /** Not Duplicates */
+            not_duplicates: components["schemas"]["LookupRead"][];
+            /** Name */
+            name: string;
+            /** Id */
+            id: number;
+            /** Aliases */
+            aliases: components["schemas"]["AliasRead"][];
         };
         /** RecipeCreate */
         RecipeCreate: {
@@ -1840,6 +2226,15 @@ export interface components {
         TagUpdate: {
             /** Name */
             name: string;
+        };
+        /** TagWithUse */
+        TagWithUse: {
+            /** Name */
+            name: string;
+            /** Id */
+            id: number;
+            /** Recipe Count */
+            recipe_count: number;
         };
         /** TextImport */
         TextImport: {
@@ -2317,7 +2712,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthorRead"][];
+                    "application/json": components["schemas"]["AuthorWithUse"][];
                 };
             };
         };
@@ -2341,7 +2736,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthorRead"];
+                    "application/json": components["schemas"]["AuthorWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2372,7 +2767,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthorRead"];
+                    "application/json": components["schemas"]["AuthorWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2436,7 +2831,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthorRead"];
+                    "application/json": components["schemas"]["AuthorWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2468,7 +2863,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthorRead"];
+                    "application/json": components["schemas"]["AuthorWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2512,6 +2907,161 @@ export interface operations {
             };
         };
     };
+    list_ingredient_duplicates_ingredients_duplicates_get: {
+        parameters: {
+            query?: {
+                cookbook_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_ingredient_duplicates_ingredients_duplicates_merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateMergeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ingredient_uses_ingredients__ingredient_id__uses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ingredient_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupUse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_ingredient_not_duplicate_ingredients__ingredient_id__not_duplicates__other_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ingredient_id: number;
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_ingredient_not_duplicate_ingredients__ingredient_id__not_duplicates__other_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ingredient_id: number;
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_ingredients_ingredients__get: {
         parameters: {
             query?: never;
@@ -2527,7 +3077,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IngredientRead"][];
+                    "application/json": components["schemas"]["IngredientWithUse"][];
                 };
             };
         };
@@ -2551,7 +3101,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IngredientRead"];
+                    "application/json": components["schemas"]["IngredientWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2582,7 +3132,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IngredientRead"];
+                    "application/json": components["schemas"]["IngredientWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2646,7 +3196,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IngredientRead"];
+                    "application/json": components["schemas"]["IngredientWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2678,7 +3228,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IngredientRead"];
+                    "application/json": components["schemas"]["IngredientWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2722,6 +3272,161 @@ export interface operations {
             };
         };
     };
+    list_measurement_duplicates_measurements_duplicates_get: {
+        parameters: {
+            query?: {
+                cookbook_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_measurement_duplicates_measurements_duplicates_merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateMergeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_measurement_uses_measurements__measurement_id__uses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measurement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupUse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_measurement_not_duplicate_measurements__measurement_id__not_duplicates__other_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measurement_id: number;
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_measurement_not_duplicate_measurements__measurement_id__not_duplicates__other_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measurement_id: number;
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_measurements_measurements__get: {
         parameters: {
             query?: never;
@@ -2737,7 +3442,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeasurementRead"][];
+                    "application/json": components["schemas"]["MeasurementWithUse"][];
                 };
             };
         };
@@ -2761,7 +3466,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeasurementRead"];
+                    "application/json": components["schemas"]["MeasurementWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2792,7 +3497,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeasurementRead"];
+                    "application/json": components["schemas"]["MeasurementWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2856,7 +3561,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeasurementRead"];
+                    "application/json": components["schemas"]["MeasurementWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2888,7 +3593,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MeasurementRead"];
+                    "application/json": components["schemas"]["MeasurementWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -2932,6 +3637,161 @@ export interface operations {
             };
         };
     };
+    list_preparation_duplicates_preparations_duplicates_get: {
+        parameters: {
+            query?: {
+                cookbook_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_preparation_duplicates_preparations_duplicates_merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateMergeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_preparation_uses_preparations__preparation_id__uses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preparation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupUse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_preparation_not_duplicate_preparations__preparation_id__not_duplicates__other_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preparation_id: number;
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_preparation_not_duplicate_preparations__preparation_id__not_duplicates__other_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preparation_id: number;
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_preparations_preparations__get: {
         parameters: {
             query?: never;
@@ -2947,7 +3807,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreparationRead"][];
+                    "application/json": components["schemas"]["PreparationWithUse"][];
                 };
             };
         };
@@ -2971,7 +3831,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreparationRead"];
+                    "application/json": components["schemas"]["PreparationWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -3002,7 +3862,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreparationRead"];
+                    "application/json": components["schemas"]["PreparationWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -3066,7 +3926,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreparationRead"];
+                    "application/json": components["schemas"]["PreparationWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -3098,7 +3958,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreparationRead"];
+                    "application/json": components["schemas"]["PreparationWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -3157,7 +4017,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagRead"][];
+                    "application/json": components["schemas"]["TagWithUse"][];
                 };
             };
         };
@@ -3181,7 +4041,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagRead"];
+                    "application/json": components["schemas"]["TagWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -3212,7 +4072,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagRead"];
+                    "application/json": components["schemas"]["TagWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -3276,7 +4136,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagRead"];
+                    "application/json": components["schemas"]["TagWithUse"];
                 };
             };
             /** @description Validation Error */
@@ -3308,7 +4168,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagRead"];
+                    "application/json": components["schemas"]["TagWithUse"];
                 };
             };
             /** @description Validation Error */

@@ -7,6 +7,7 @@ import { ErrorState, Loading } from './components/Feedback'
 import { Account } from './routes/Account'
 import { AuthorPage, CookbookIndex, CookbookPage } from './routes/Cookbooks'
 import { LoginPage } from './routes/LoginPage'
+import { Duplicates } from './routes/Duplicates'
 import { ImportCosts } from './routes/ImportCosts'
 import { ImportOriginal } from './routes/ImportOriginal'
 import { ImportRecipe } from './routes/ImportRecipe'
@@ -84,6 +85,7 @@ function AppRoutes({ isAdmin, loginFree }: { isAdmin: boolean; loginFree: boolea
       <Route path="/cookbooks" element={<CookbookIndex />} />
       <Route path="/cookbooks/:cookbookId" element={<CookbookPage />} />
       <Route path="/authors/:authorId" element={<AuthorPage />} />
+      <Route path="/lookups/duplicates/:kind?" element={<Duplicates />} />
       <Route path="/lookups/:kind?" element={<Lookups />} />
       <Route path="/plan" element={<MealPlan />} />
       <Route path="/shopping" element={<ShoppingList />} />

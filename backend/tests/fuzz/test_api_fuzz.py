@@ -9,7 +9,7 @@ import pytest
 import schemathesis
 from fastapi.testclient import TestClient
 from hypothesis import settings
-from schemathesis.checks import allow_header_conformance, positive_data_acceptance, status_code_conformance
+from schemathesis.checks import allow_header_conformance, positive_data_acceptance, status_code_conformance, unsupported_method
 from sqlalchemy.orm import Session
 
 from app.auth import SESSION_COOKIE
@@ -61,14 +61,20 @@ def test_api(case, client: TestClient, db_session: Session, current_user: User):
     # OpenAPI can't express "cookbook_page needs a cookbook_id", so a schema-valid
     # recipe body can rightly get a 422 there. All other checks still apply.
     operation = (case.method.upper(), case.operation.path)
-    # Likewise a lookup merge into itself (same id twice) is a 422.
-    is_merge = case.operation.path.endswith("/merge/{into_id}")
-    cross_field = [positive_data_acceptance] if is_merge or operation in RECIPE_BODY_OPERATIONS | IMAGE_BODY_OPERATIONS else []
+    # Likewise a lookup row paired with itself (same id twice), or in a group merge twice, is a 422.
+    same_id = case.operation.path.endswith(("/merge/{into_id}", "/not-duplicates/{other_id}", "/duplicates/merge"))
+    # So is a rename that keeps an old name of one letter as an alias.
+    keeps_old_name = case.method.upper() == "PATCH" and isinstance(case.body, dict) and case.body.get("keep_old_name") is True
+    cross_field = (
+        [positive_data_acceptance] if same_id or keeps_old_name or operation in RECIPE_BODY_OPERATIONS | IMAGE_BODY_OPERATIONS else []
+    )
 
     case.call_and_validate(
         cookies={SESSION_COOKIE: client.cookies[SESSION_COOKIE]},
         excluded_checks=[
             *cross_field,
+            # PATCH and DELETE /ingredients/duplicates reach /ingredients/{ingredient_id}: a 422 for the id, not a 405.
+            *([unsupported_method] if case.operation.path.endswith("/duplicates") else []),
             # FastAPI only documents 2xx and 422, so the legitimate 401/403/404/409
             # responses would all count as "undocumented".
             status_code_conformance,

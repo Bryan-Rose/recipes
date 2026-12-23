@@ -7,6 +7,7 @@ from app.models.imports import RecipeImportRecord  # noqa: F401
 from app.models.ingredient import Ingredient, IngredientAlias  # noqa: F401
 from app.models.meal_plan import PlannedMeal  # noqa: F401
 from app.models.measurement import Measurement, MeasurementAlias  # noqa: F401
+from app.models.not_duplicate import IngredientNotDuplicate, MeasurementNotDuplicate, PreparationNotDuplicate  # noqa: F401
 from app.models.preparation import Preparation, PreparationAlias  # noqa: F401
 from app.models.recipe import Recipe, RecipeIngredient, Requirement, Step, Tag  # noqa: F401
 from app.models.session import UserSession  # noqa: F401
