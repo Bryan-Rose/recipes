@@ -28,7 +28,7 @@ def test_text_prints_draft_and_cost_never_the_key(fake, tmp_path: Path, capsys: 
 
     out = capsys.readouterr().out
     assert json.loads(out[: out.rindex("}") + 1]) == DRAFT
-    assert "claude-sonnet-5-5: 2000 input + 500 output tokens, cost $0.0090" in out
+    assert "claude-sonnet-5-6: 2000 input + 500 output tokens, cost $0.0090" in out
     assert KEY not in out
     prompt = api.requests[0]["messages"][0]["content"]
     assert prompt == "<recipe>\nPancakes\n1 1/2 cups flour\n</recipe>"

@@ -28,7 +28,7 @@ READ_TIMEOUT_SECONDS = 5.0
 # The picture is optional, so it gets less of the time nginx allows the whole import
 # (budget in routers/imports.py).
 IMAGE_DEADLINE_SECONDS = 8
-# Recipe blogs can run long; this keeps a parse near $0.03 at Sonnet 5.5 prices.
+# Recipe blogs can run long; this keeps a parse near $0.03 at Sonnet 5.6 prices.
 MAX_TEXT = 60_000
 # Many recipe sites turn away clients that don't look like a browser.
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36"

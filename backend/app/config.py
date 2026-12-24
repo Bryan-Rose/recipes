@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     # Only for tests: e2e points this at a mock Messages API.
     anthropic_base_url: str | None = None
-    import_model: str = "claude-sonnet-5-5"
+    import_model: str = "claude-sonnet-5-6"
     # Only for tests: lets URL import fetch private addresses, where e2e serves its page.
     import_fetch_private: bool = False
 

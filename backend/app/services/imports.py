@@ -77,11 +77,13 @@ the recipe; take only the recipe."""
 
 
 # shortcut: list prices in USD per million (input, output) tokens, copied by hand
-# (2026-11); update when Anthropic changes prices or RECIPES_IMPORT_MODEL names a new model.
+# (2026-12); update when Anthropic changes prices or RECIPES_IMPORT_MODEL names a new model.
 # Prompt caching isn't used, so cache reads and writes are left out.
 PRICES = {
+    "claude-sonnet-5-6": (2.0, 10.0),
     "claude-sonnet-5-5": (2.0, 10.0),
     "claude-sonnet-5": (2.0, 10.0),
+    "claude-opus-5-6": (4.0, 20.0),
     "claude-opus-5-5": (4.0, 20.0),
     "claude-opus-5": (5.0, 25.0),
     "claude-opus-4-8": (5.0, 25.0),
@@ -148,7 +150,8 @@ def _parse(client: Anthropic, model: str, prompt: str | list) -> tuple[RecipeDra
         raise ReplyCutOff(usage)
     if response.stop_reason == "refusal":
         return None, usage
-    reply = next((block.text for block in response.content if block.type == "text"), "")
+    # The last text block: an earlier one can hold unfinished JSON.
+    reply = next((block.text for block in reversed(response.content) if block.type == "text"), "")
     try:
         return RecipeDraft.model_validate_json(reply), usage
     except ValidationError:
