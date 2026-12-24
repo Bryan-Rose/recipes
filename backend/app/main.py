@@ -19,6 +19,9 @@ _handler = logging.StreamHandler()
 _handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
 _app_log.addHandler(_handler)
 
+if settings.open_access_warning:
+    _app_log.warning(settings.open_access_warning)
+
 # Interactive docs only in debug: they're unauthenticated, and behind the /api
 # prefix they break anyway (they fetch /openapi.json from the site root).
 app = FastAPI(

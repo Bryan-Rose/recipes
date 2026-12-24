@@ -47,6 +47,6 @@ e2e:
 	$(E2E) exec -T backend python -m scripts.import_book /data/book.epub --user cook --run --limit 1
 	$(E2E) exec -T backend python -m scripts.import_book /data/book.epub --user cook --run
 	$(E2E) run --rm e2e npx playwright test --grep-invert @no-login; status=$$?; \
-	export RECIPES_E2E_AUTH_ENABLED=false; $(E2E) up -d --wait --force-recreate backend \
+	export RECIPES_E2E_AUTH_ENABLED=false RECIPES_E2E_ALLOWED_HOSTS= RECIPES_E2E_ALLOWED_SUBNETS=; $(E2E) up -d --wait --force-recreate backend frontend \
 	  && $(E2E) run --rm -e REPORT_DIR=out/report-no-login e2e npx playwright test --grep @no-login --output out/test-results-no-login; status2=$$?; \
 	$(E2E) down -v --remove-orphans; [ $$status -eq 0 ] && [ $$status2 -eq 0 ]

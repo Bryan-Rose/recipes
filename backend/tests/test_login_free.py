@@ -15,8 +15,8 @@ from tests.test_imports import FakeApi, fake_api  # noqa: F401 — fixture
 ## The startup check
 
 
-@pytest.mark.parametrize("subnets", ["", "   ", "192.168.1.0/33", "192.168.1", "300.1.1.1", "fd00::/8", "all", "10.0.0.0/255.0.0.0"])
-def test_login_free_mode_refuses_a_missing_or_bad_subnet_list(subnets: str):
+@pytest.mark.parametrize("subnets", ["192.168.1.0/33", "192.168.1", "300.1.1.1", "fd00::/8", "all", "10.0.0.0/255.0.0.0"])
+def test_login_free_mode_refuses_a_bad_subnet_list(subnets: str):
     with pytest.raises(ValidationError, match="RECIPES_ALLOWED_SUBNETS"):
         Settings(auth_enabled=False, allowed_subnets=subnets, allowed_hosts="recipes.lan")
 
@@ -30,10 +30,28 @@ def test_a_valid_list_starts():
     assert Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24 10.0.0.5", allowed_hosts="recipes.lan").auth_enabled is False
 
 
-@pytest.mark.parametrize("hosts", ["", "  ", "*", "recipes.lan *", "*.duckdns.org", "recipes.lan *.example.com"])
-def test_login_free_mode_refuses_a_missing_or_wildcard_host_list(hosts: str):
+@pytest.mark.parametrize("hosts", ["*", "recipes.lan *", "*.duckdns.org", "recipes.lan *.example.com"])
+def test_login_free_mode_refuses_a_wildcard_host(hosts: str):
     with pytest.raises(ValidationError, match="RECIPES_ALLOWED_HOSTS"):
         Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24", allowed_hosts=hosts)
+
+
+@pytest.mark.parametrize(
+    ("subnets", "hosts", "named"),
+    [
+        ("", "  ", "without RECIPES_ALLOWED_SUBNETS or RECIPES_ALLOWED_HOSTS:"),
+        ("192.168.1.0/24", "", "without RECIPES_ALLOWED_HOSTS:"),
+        ("", "recipes.lan", "without RECIPES_ALLOWED_SUBNETS:"),
+    ],
+)
+def test_login_free_mode_starts_without_a_list_and_warns(subnets: str, hosts: str, named: str):
+    warning = Settings(auth_enabled=False, allowed_subnets=subnets, allowed_hosts=hosts).open_access_warning
+    assert warning is not None and named in warning
+
+
+def test_no_warning_with_both_lists_or_with_logins():
+    assert Settings(auth_enabled=False, allowed_subnets="192.168.1.0/24", allowed_hosts="recipes.lan").open_access_warning is None
+    assert Settings().open_access_warning is None
 
 
 def test_login_mode_allows_a_wildcard():

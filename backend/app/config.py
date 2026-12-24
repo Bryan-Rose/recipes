@@ -30,13 +30,13 @@ class Settings(BaseSettings):
     # Set true when served over HTTPS.
     cookie_secure: bool = False
     password_login_enabled: bool = True
-    # False: no logins, every request acts as the "household" user. Needs allowed_subnets and allowed_hosts.
+    # False: no logins, every request acts as the "household" admin. The two lists below limit who can reach it.
     auth_enabled: bool = True
     # Space-separated IPv4 addresses or CIDRs. nginx (frontend container) enforces it;
-    # the backend only checks it's set and valid before running without logins.
+    # the backend only checks it's valid before running without logins. Unset serves everyone.
     allowed_subnets: str = ""
     # Space-separated host names the backend answers (Host header; *.example.com works with logins), so a
-    # DNS-rebinding page can't reach it through its own name. Unset answers any. Required without logins, no wildcards.
+    # DNS-rebinding page can't reach it through its own name. Unset answers any. Without logins, no wildcards.
     allowed_hosts: str = ""
 
     oidc_issuer: str | None = None
@@ -60,17 +60,22 @@ class Settings(BaseSettings):
     import_fetch_private: bool = False
 
     @model_validator(mode="after")
-    def _login_free_needs_subnets(self) -> Settings:
+    def _login_free_checks_its_lists(self) -> Settings:
         if not self.auth_enabled:
             check_allowed_subnets(self.allowed_subnets)
-            hosts = self.allowed_hosts.split()
-            if not hosts:
-                raise ValueError("RECIPES_AUTH_ENABLED=false needs RECIPES_ALLOWED_HOSTS (the names the app is reached by)")
             # A wildcard admits names anyone may register under it (dynamic DNS), which rebinding can use.
-            for host in hosts:
+            for host in self.allowed_hosts.split():
                 if "*" in host:
                     raise ValueError(f"RECIPES_ALLOWED_HOSTS: {host!r}: wildcards aren't allowed without logins")
         return self
+
+    @property
+    def open_access_warning(self) -> str | None:
+        lists = {"RECIPES_ALLOWED_SUBNETS": self.allowed_subnets, "RECIPES_ALLOWED_HOSTS": self.allowed_hosts}
+        unset = [name for name, value in lists.items() if not value.strip()]
+        if self.auth_enabled or not unset:
+            return None
+        return f"Logins are off without {' or '.join(unset)}: whoever can reach the app is an admin. Keep it off the internet (see README)."
 
     @property
     def trusted_hosts(self) -> list[str]:
@@ -94,10 +99,7 @@ _IPV4_ENTRY = re.compile(r"\d{1,3}(\.\d{1,3}){3}(/\d{1,2})?")
 
 
 def check_allowed_subnets(value: str) -> None:
-    entries = value.split()
-    if not entries:
-        raise ValueError("RECIPES_AUTH_ENABLED=false needs RECIPES_ALLOWED_SUBNETS (IPv4 addresses or CIDRs)")
-    for entry in entries:
+    for entry in value.split():
         try:
             if not _IPV4_ENTRY.fullmatch(entry):
                 raise ValueError

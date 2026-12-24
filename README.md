@@ -112,12 +112,20 @@ a private address (Caddy on the host or in Docker), so keep a proxy in front: wi
 `RECIPES_BIND=0.0.0.0`, clients on the LAN could set that header themselves.
 
 **Without logins.** For a household on its own network, logins can be switched off.
-Set these in `.env`, then `docker compose up -d`:
+Set this in `.env`, then `docker compose up -d`:
 
 ```
-RECIPES_ALLOWED_SUBNETS=192.168.1.0/24   # your LAN; IPv4 addresses or CIDRs, space-separated
-RECIPES_ALLOWED_HOSTS=recipes.example.com   # every name or address you open the app by, space-separated
 RECIPES_AUTH_ENABLED=false
+RECIPES_BIND=0.0.0.0   # without a proxy: open it at http://<host>:8080
+```
+
+**Never do this on an app the internet can reach**, by a forwarded port or a public proxy
+address: whoever can open it is an admin. Two optional lists narrow that down, and the
+backend logs a warning at start while either is unset:
+
+```
+RECIPES_ALLOWED_SUBNETS=192.168.1.0/24   # who may connect; IPv4 addresses or CIDRs, space-separated
+RECIPES_ALLOWED_HOSTS=recipes.example.com   # every name or address you open the app by, space-separated
 ```
 
 - **Everyone is one admin.** Every request then acts as the user `household`, an
@@ -125,22 +133,22 @@ RECIPES_AUTH_ENABLED=false
   credited to it; older ones keep their creators. The header has no Sign out,
   Account or Users. Don't create a real account named `household`: it would
   become that user.
-- **The subnet list is the only gate.** nginx serves only addresses in it (plus
+- **The subnet list decides who may connect.** nginx serves only addresses in it (plus
   loopback) and answers everyone else 403, using the client address Caddy reports.
-  It's IPv4 only: IPv6 clients are always refused. The backend refuses to start in
-  this mode without a valid list, and nginx refuses to start on a malformed entry.
-  You can set the list with logins on too.
+  It's IPv4 only: IPv6 clients are always refused. A malformed entry stops the app
+  from starting. Without a proxy in front, a client on a private network can get past
+  the list by sending its own `X-Forwarded-For`. You can set it with logins on too.
 - **Never list Docker's ranges** (`172.16.0.0/12`, or whatever your Docker networks
   use). Traffic that Docker's userland proxy forwards, such as IPv6, appears to come
   from the bridge gateway in those ranges, so listing them lets everyone in.
-- **Only the listed host names are answered.** Any other `Host` gets 400 from the
-  backend. Without it, a website could use DNS rebinding to point its own name at
+- **The host list decides which names are answered.** Any other `Host` gets 400 from the
+  backend. Without the list, a website could use DNS rebinding to point its own name at
   your server and act through a LAN visitor's browser. List every name you use, and
   the LAN address too if you open the app by it (`192.168.1.10`, no port). The
-  backend refuses to start in this mode without the list or with a wildcard
+  backend refuses to start in this mode with a wildcard
   (`*`, `*.example.com`) in it, since anyone may own a name under a shared domain. You can
   set it with logins on too.
-- **Use split DNS.** Have your LAN's DNS resolve the app's name to the server's LAN
+- **With the subnet list, use split DNS.** Have your LAN's DNS resolve the app's name to the server's LAN
   address. Otherwise LAN clients reach it through the router's public address
   (hairpin NAT), and Caddy may see the router or the public address instead of the
   client.
