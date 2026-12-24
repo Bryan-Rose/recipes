@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets a deployment limit which client addresses the app serves, so login-free mode stays reachable only from the household's own network.
+Lets a deployment limit which client addresses the app serves, so login-free mode can be kept to the household's own network.
 
 ## Requirements
 

@@ -67,31 +67,26 @@ When `RECIPES_AUTH_ENABLED` is turned back on, normal logins SHALL apply again a
 - **WHEN** a request calls `POST /auth/login` as `household` with any password
 - **THEN** the response is the same failure as for a wrong password
 
-### Requirement: Login-free mode needs a subnet list
-The backend SHALL refuse to start in login-free mode when `RECIPES_ALLOWED_SUBNETS` is unset, blank, or holds any entry that is not an IPv4 address or IPv4 CIDR, and SHALL say which setting is wrong.
+### Requirement: Login-free mode warns about open access
+In login-free mode, `RECIPES_ALLOWED_SUBNETS` and `RECIPES_ALLOWED_HOSTS` SHALL be optional. While either is unset or blank, the backend SHALL log a warning at start that names it and says that whoever can reach the app is an admin.
 
-#### Scenario: No subnet list
-- **GIVEN** `RECIPES_AUTH_ENABLED=false` and `RECIPES_ALLOWED_SUBNETS` unset or blank
+#### Scenario: No lists
+- **GIVEN** `RECIPES_AUTH_ENABLED=false` and neither list set
 - **WHEN** the backend starts
-- **THEN** it exits with an error naming `RECIPES_ALLOWED_SUBNETS`
+- **THEN** it serves requests as the household user, and its log has a warning naming both settings
+
+#### Scenario: Both lists
+- **GIVEN** `RECIPES_AUTH_ENABLED=false`, `RECIPES_ALLOWED_SUBNETS="192.168.1.0/24 10.0.0.5"` and `RECIPES_ALLOWED_HOSTS="recipes.lan"`
+- **WHEN** the backend starts
+- **THEN** it serves requests as the household user, without that warning
+
+### Requirement: Login-free mode refuses a bad list
+The backend SHALL refuse to start in login-free mode when `RECIPES_ALLOWED_SUBNETS` holds an entry that is not an IPv4 address or IPv4 CIDR, or `RECIPES_ALLOWED_HOSTS` holds an entry containing `*`, and SHALL name the setting and the entry.
 
 #### Scenario: Malformed or IPv6 entry
 - **GIVEN** `RECIPES_AUTH_ENABLED=false` and `RECIPES_ALLOWED_SUBNETS` containing `192.168.1.0/33` or `fd00::/8`
 - **WHEN** the backend starts
 - **THEN** it exits with an error naming the bad entry
-
-#### Scenario: Valid list
-- **GIVEN** `RECIPES_AUTH_ENABLED=false` and `RECIPES_ALLOWED_SUBNETS="192.168.1.0/24 10.0.0.5"`
-- **WHEN** the backend starts
-- **THEN** it starts and serves requests as the household user
-
-### Requirement: Login-free mode needs a host list
-The backend SHALL refuse to start in login-free mode when `RECIPES_ALLOWED_HOSTS` is unset, blank, or holds any entry containing `*`, and SHALL say which setting is wrong.
-
-#### Scenario: No host list
-- **GIVEN** `RECIPES_AUTH_ENABLED=false` and `RECIPES_ALLOWED_HOSTS` unset or blank
-- **WHEN** the backend starts
-- **THEN** it exits with an error naming `RECIPES_ALLOWED_HOSTS`
 
 #### Scenario: Wildcard entry
 - **GIVEN** `RECIPES_AUTH_ENABLED=false` and `RECIPES_ALLOWED_HOSTS` containing `*` or `*.duckdns.org`
