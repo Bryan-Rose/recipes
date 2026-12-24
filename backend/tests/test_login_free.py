@@ -1,3 +1,8 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -47,6 +52,15 @@ def test_login_free_mode_refuses_a_wildcard_host(hosts: str):
 def test_login_free_mode_starts_without_a_list_and_warns(subnets: str, hosts: str, named: str):
     warning = Settings(auth_enabled=False, allowed_subnets=subnets, allowed_hosts=hosts).open_access_warning
     assert warning is not None and named in warning
+
+
+@pytest.mark.parametrize(("auth_enabled", "logged"), [("false", True), ("true", False)])
+def test_the_warning_is_logged_at_start(auth_enabled: str, logged: bool):
+    # Its own process: main.py logs it on import, and the suite has already imported the app with logins on.
+    env = os.environ | {"RECIPES_AUTH_ENABLED": auth_enabled, "RECIPES_ALLOWED_SUBNETS": "", "RECIPES_ALLOWED_HOSTS": ""}
+    backend = Path(__file__).parents[1]
+    result = subprocess.run([sys.executable, "-c", "import app.main"], cwd=backend, env=env, capture_output=True, text=True, check=True)
+    assert ("Logins are off without RECIPES_ALLOWED_SUBNETS or RECIPES_ALLOWED_HOSTS" in result.stderr) is logged
 
 
 def test_no_warning_with_both_lists_or_with_logins():
