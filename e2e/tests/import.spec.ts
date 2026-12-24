@@ -24,7 +24,7 @@ test('import a pasted recipe, review it, and save with new lookups', async ({ pa
   await expect(page.getByRole('heading', { name: 'Review import' })).toBeVisible()
   await expect(page.getByRole('complementary')).toContainText('Wash the nettles.')
   // The mock reports 1 token each way.
-  await expect(page.getByText('Read by claude-sonnet-5-5: 1 tokens in, 1 out, costing $0.000.')).toBeVisible()
+  await expect(page.getByText('Read by claude-sonnet-5-6: 1 tokens in, 1 out, costing $0.000.')).toBeVisible()
   await expect(page.getByLabel('Name')).toHaveValue(name)
   await expect(page.getByText(`New: “${ingredient}”, added when you save.`)).toBeVisible()
   await expect(page.getByText(`New: “${measurement}”, added when you save.`)).toBeVisible()
@@ -251,7 +251,7 @@ test('an import’s cost shows on its recipe and in the cost history', async ({ 
   await page.getByRole('link', { name: 'Import costs' }).click()
   const imports = page.getByRole('table', { name: 'Imports' }).getByRole('row')
   const row = imports.filter({ hasText: name })
-  await expect(row).toContainText('claude-sonnet-5-5')
+  await expect(row).toContainText('claude-sonnet-5-6')
   await expect(row.getByRole('link', { name: 'View original' })).toBeVisible()
   const deleted = imports.filter({ hasText: 'Recipe deleted' })
   const deletedBefore = await deleted.count()

@@ -43,7 +43,7 @@ JPEG = base64.b64encode(b"\xff\xd8\xff\xe0 page one").decode()
 JPEG_2 = base64.b64encode(b"\xff\xd8\xff\xe0 page two").decode()
 
 
-def message(text: str, stop_reason: str = "end_turn", model: str = "claude-sonnet-5-5", **usage) -> dict:
+def message(text: str, stop_reason: str = "end_turn", model: str = "claude-sonnet-5-6", **usage) -> dict:
     return {
         "id": "msg_test",
         "type": "message",
@@ -80,8 +80,8 @@ def fake_api(client: TestClient):
 def test_returns_the_parsed_draft(client: TestClient, fake_api: FakeApi):
     response = client.post("/imports/text", json={"text": "Pancakes\n1 1/2 cups flour"})
     assert response.status_code == 200
-    # Sonnet 5.5: 2000 x $2/M + 500 x $10/M.
-    usage = {"model": "claude-sonnet-5-5", "input_tokens": 2000, "output_tokens": 500, "cost_usd": pytest.approx(0.009)}
+    # Sonnet 5.6: 2000 x $2/M + 500 x $10/M.
+    usage = {"model": "claude-sonnet-5-6", "input_tokens": 2000, "output_tokens": 500, "cost_usd": pytest.approx(0.009)}
     unmatched = {"ingredient_id": None, "measurement_id": None, "preparation_id": None}
     assert response.json() == {
         **DRAFT,
@@ -91,6 +91,12 @@ def test_returns_the_parsed_draft(client: TestClient, fake_api: FakeApi):
         "image": None,
         "import_id": response.json()["import_id"],
     }
+
+
+def test_reads_the_last_text_block(client: TestClient, fake_api: FakeApi):
+    """Sonnet 5.6 can leave unfinished JSON in an earlier block."""
+    fake_api.body["content"].insert(0, {"type": "text", "text": '{"name": "Panc'})
+    assert client.post("/imports/text", json={"text": "Pancakes"}).json()["name"] == "Pancakes"
 
 
 def test_request_says_which_amounts_are_exact(client: TestClient, fake_api: FakeApi):
@@ -115,7 +121,7 @@ def test_request_has_no_stored_names(client: TestClient, fake_api: FakeApi):
     client.post("/tags/", json={"name": "weeknight"})
     client.post("/imports/text", json={"text": "Pancakes\n1 1/2 cups flour"})
     (sent,) = fake_api.requests
-    assert sent["model"] == "claude-sonnet-5-5"
+    assert sent["model"] == "claude-sonnet-5-6"
     assert sent["fallbacks"] == "default"
     assert sent["messages"][0]["content"] == "<recipe>\nPancakes\n1 1/2 cups flour\n</recipe>"
     request = json.dumps(sent)
@@ -321,19 +327,19 @@ def test_cost_is_logged_even_without_a_draft(client: TestClient, fake_api: FakeA
     fake_api.body = message("", "refusal")
     with caplog.at_level(logging.INFO, logger="app"):
         client.post("/imports/text", json={"text": "Pancakes"})
-    assert "Recipe import by admin: claude-sonnet-5-5, 2000 input + 500 output tokens, cost $0.0090, no draft" in caplog.text
+    assert "Recipe import by admin: claude-sonnet-5-6, 2000 input + 500 output tokens, cost $0.0090, no draft" in caplog.text
 
 
 def test_fallback_runs_are_priced_per_model(client: TestClient, fake_api: FakeApi):
     iterations = [
         {"type": "message", "model": None, "input_tokens": 1000, "output_tokens": 100},
-        {"type": "fallback_message", "model": "claude-opus-5-5", "input_tokens": 1000, "output_tokens": 400},
+        {"type": "fallback_message", "model": "claude-opus-5-6", "input_tokens": 1000, "output_tokens": 400},
     ]
     # Top-level counts that differ from the runs' sums, to pin which source is reported.
-    fake_api.body = message(json.dumps(DRAFT), model="claude-opus-5-5", iterations=iterations, input_tokens=7, output_tokens=7)
+    fake_api.body = message(json.dumps(DRAFT), model="claude-opus-5-6", iterations=iterations, input_tokens=7, output_tokens=7)
     usage = client.post("/imports/text", json={"text": "Pancakes"}).json()["usage"]
     # (1000 x 2 + 100 x 10) + (1000 x 4 + 400 x 20), per million.
-    assert usage == {"model": "claude-opus-5-5", "input_tokens": 2000, "output_tokens": 500, "cost_usd": pytest.approx(0.015)}
+    assert usage == {"model": "claude-opus-5-6", "input_tokens": 2000, "output_tokens": 500, "cost_usd": pytest.approx(0.015)}
 
 
 def test_unpriced_model_has_no_cost(client: TestClient, fake_api: FakeApi, caplog: pytest.LogCaptureFixture):
@@ -498,7 +504,7 @@ def test_every_parse_is_stored(client: TestClient, fake_api: FakeApi, body: dict
     assert row["recipe"] is None
     assert row["saved"] is False
     assert {k: row[k] for k in ("model", "input_tokens", "output_tokens")} == {
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "input_tokens": 2000,
         "output_tokens": 500,
     }
@@ -526,7 +532,7 @@ def test_saving_the_draft_links_its_cost_to_the_recipe(client: TestClient, fake_
     assert recipe["source_import"] == {
         "id": import_id,
         "original_parts": 1,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "input_tokens": 2000,
         "output_tokens": 500,
         "cost_usd": pytest.approx(0.009),
