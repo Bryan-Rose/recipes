@@ -55,6 +55,11 @@ and the recipe's amount and unit. The same amount or unit written another way SH
 - **WHEN** the recipe is checked
 - **THEN** the line is not flagged
 
+#### Scenario: A container's size
+- **GIVEN** the source line "1 (14.5-ounce) can tomatoes"
+- **WHEN** the recipe is checked
+- **THEN** a recipe line of 1 "14.5-ounce can" is not flagged, and one of 1 "28-ounce can" is
+
 #### Scenario: A merge that changed a unit
 - **GIVEN** the source line "8 ounces mozzarella" and a recipe whose "ounce" was merged into "cup"
 - **WHEN** the recipe is checked

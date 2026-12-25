@@ -57,6 +57,14 @@ it has four to six, otherwise at most two.
 - **WHEN** the user opens the Duplicates page on the Measurements tab
 - **THEN** none of them are suggested together
 
+### Requirement: Names with different numbers aren't suggested
+Two names SHALL NOT be suggested as duplicates of each other when the numbers in them differ, or only one has a number.
+
+#### Scenario: Cans of different sizes
+- **GIVEN** measurements "can", "14.5-ounce can" and "15.5-ounce can"
+- **WHEN** the user opens the Duplicates page on the Measurements tab
+- **THEN** none of them are suggested together
+
 ### Requirement: A name ending in another name is suggested with it
 An ingredient or measurement name SHALL be suggested with a shorter stored name of the same kind when it ends with that
 name's whole words, as the matching rules compare names. Each such pair SHALL be its own group, never joined with other

@@ -37,6 +37,14 @@ an amount; it goes in note.
 "garlic"; "2 sprigs thyme" is 2, "sprig", "thyme". Whole items use "whole": "2 large eggs" is 2, "whole", "egg". \
 Ingredients with no amount ("salt to taste") use amount 1/1 and the measurement "to taste". "A pinch of" is 1/1 and \
 the measurement "pinch".
+  - A can, jar, package or other container with a size keeps the size in the measurement, as a decimal number, a hyphen, \
+the full unit and the container: "1 (14 1/2 oz) can diced tomatoes" is 1, "14.5-ounce can", "diced tomatoes"; \
+"2 (15-ounce) cans chickpeas" is 2, "15-ounce can", "chickpeas". Never multiply the size by the count, and don't repeat \
+the size in note. For a range of sizes use the larger and put the range in note: "1 (12- to 14-ounce) package silken \
+tofu" is 1, "14-ounce package", "silken tofu", note "12- to 14-ounce". Without a size it's just "can".
+  - The exception is one package or bag of fresh produce with its weight: use the weight as the amount, and put the \
+package in note. "1 package romaine hearts (6 to 8 ounces), chopped" is 8, "ounce", "romaine heart", preparation \
+"chopped", note "1 package, 6 to 8 ounces".
   - preparation is the one main step done to the ingredient, in the line's own words and as few of them as possible \
 ("finely chopped", "chopped", "melted"), or null. When the line says more (a second step, a choice, a size, a shape, \
 what it's mixed with), keep the step that decides the final cut or state, and put the line's fuller wording in note: \

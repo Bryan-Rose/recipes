@@ -111,6 +111,12 @@ def test_short_units_arent_suggested(client: TestClient):
     assert _groups(client, "measurements") == []
 
 
+def test_sizes_arent_suggested(client: TestClient):
+    """Merging them would lose the size."""
+    _add(client, "can", "14.5-ounce can", "15-ounce can", "15.5-ounce can", "15.5-ounce cann", kind="measurements")
+    assert _sets(client, "measurements") == [{"15.5-ounce can", "15.5-ounce cann"}]
+
+
 def test_kinds_are_separate_and_preparations_have_no_name_ending_hint(client: TestClient):
     _add(client, "yellow onion", "onion, yellow")
     _add(client, "tablespoon", "tablespon", kind="measurements")

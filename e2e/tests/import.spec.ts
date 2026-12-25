@@ -37,6 +37,28 @@ test('import a pasted recipe, review it, and save with new lookups', async ({ pa
   await expect(page.getByText('Imported by the mock.')).toBeVisible()
 })
 
+test('imported cans of different sizes stay apart, in the recipe and on the Duplicates page', async ({ page }) => {
+  const id = unique()
+  const container = `can${id}`
+  await page.goto('/')
+  await signIn(page, COOK)
+  for (const size of ['14.5', '15.5']) {
+    const name = `Stew of ${size} ${id}`
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Import', exact: true }).click()
+    await page.getByLabel('Recipe text').fill([name, `${size}-ounce ${container}`, `tomato ${id}`, 'Simmer.'].join('\n'))
+    await page.getByRole('button', { name: 'Read recipe' }).click()
+    await expect(page.getByText(`New: “${size}-ounce ${container}”, added when you save.`)).toBeVisible()
+    await page.getByRole('button', { name: 'Save recipe' }).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: `tomato ${id}` })).toHaveText(`1 ½ ${size}-ounce ${container}s tomato ${id}`)
+  }
+
+  const suggestions = page.waitForResponse((response) => response.url().includes('/measurements/duplicates'))
+  await page.goto('/lookups/duplicates/measurements')
+  expect(await (await suggestions).text()).not.toContain(container)
+})
+
 test('an import keeps its group, line note and author, matches another spelling, and is tagged by hand', async ({ page, baseURL }) => {
   const id = unique()
   const name = `Grouped Soup ${id}`

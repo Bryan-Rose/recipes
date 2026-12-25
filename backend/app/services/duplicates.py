@@ -53,7 +53,7 @@ def suggest(db: Session, model: type[Deduped], cookbook_id: int | None = None) -
 def _groups(keys: dict[int, str], dismissed: set[Pair], *, endings: bool) -> list[tuple[int, list[int]]]:
     close = {pair: _LETTERS for pair in _letters_apart(keys)}
     close.update((pair, _WORD_ORDER) for pair in _same_words(keys))
-    close = {pair: hint for pair, hint in close.items() if pair not in dismissed}
+    close = {pair: hint for pair, hint in close.items() if pair not in dismissed and _same_numbers(keys, pair)}
 
     groups: list[tuple[int, list[int]]] = []
     together: set[Pair] = set()
@@ -68,8 +68,14 @@ def _groups(keys: dict[int, str], dismissed: set[Pair], *, endings: bool) -> lis
             groups.append((min(close[pair] for pair in linked), ids))
             together |= inside
     if endings:
-        groups += [(_ENDING, list(pair)) for pair in _name_endings(keys) - dismissed - together]
+        groups += [(_ENDING, list(pair)) for pair in _name_endings(keys) - dismissed - together if _same_numbers(keys, pair)]
     return groups
+
+
+def _same_numbers(keys: dict[int, str], pair: Pair) -> bool:
+    """Whether the names have the same numbers: a "14.5-ounce can" is neither a "15.5-ounce can" nor a "can"."""
+    a, b = (sorted(re.findall(r"\d+(?:[./]\d+)?", keys[row_id])) for row_id in pair)
+    return a == b
 
 
 def _joined(pairs: Iterable[Pair]) -> list[list[int]]:
