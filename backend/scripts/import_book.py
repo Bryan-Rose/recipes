@@ -87,7 +87,7 @@ def match_or_add[M: (Ingredient, Measurement, Preparation, Author)](db: Session,
     return row.id
 
 
-# What a flag means, for the summary; the original page says it in its own words (frontend/src/components/audit.ts).
+# What a flag means, for the summary; the original page says it in its own words (frontend/src/components/AuditPanel.tsx).
 FLAG_TEXT: dict[FlagKind, str] = {
     "amount": "another amount",
     "range": "a range without its note",
