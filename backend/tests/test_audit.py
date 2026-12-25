@@ -173,6 +173,15 @@ def test_added_amounts_need_a_line_each():
         assert ("amount", source) in [flag[:2] for flag in check_line(source, *lines)]
 
 
+def test_an_amount_divided_in_its_line_is_one_line_or_one_for_each_share():
+    source = "3 garlic cloves: 1 grated, 2 sliced"
+    one, two = line("1", "clove", "garlic", preparation="grated"), line("2", "clove", "garlic", preparation="sliced")
+    assert check_line(source, one, two) == []
+    assert check_line(source, line("3", "clove", "garlic")) == []
+    for lines in ((one,), (two,), (one, one), (line("2", "clove", "garlic"), two), (one, two, two)):
+        assert check_line(source, *lines) != []
+
+
 def test_a_range_is_its_larger_amount_with_the_range_noted():
     source = "1 to 2 cups stock"
     assert check_line(source, line("2", "cup", "stock", note="1-2 cups")) == []
@@ -241,7 +250,10 @@ def test_headings_order_and_several_blocks():
     assert check(text, content(lines[1:], steps, title="Dumplings")) == [("missing_line", "1 teaspoon sugar", None)]
 
 
-@pytest.mark.parametrize(("heading", "title"), [("Potato Bake", "Potato Bake"), ("Topping", "Potato Bake"), ("Serves 4", "Potato Bake")])
+@pytest.mark.parametrize(
+    ("heading", "title"),
+    [("Potato Bake", "Potato Bake"), ("Topping", "Potato Bake"), ("Serves 4", "Potato Bake"), ("Serve 4 to 6", "Potato Bake")],
+)
 def test_what_stands_directly_above_the_ingredients_is_no_ingredient(heading: str, title: str):
     text = "\n".join(["A page from the family book", heading, *INGREDIENTS, *METHOD])
     assert check(text, content(title=title, groups=["Topping"])) == []

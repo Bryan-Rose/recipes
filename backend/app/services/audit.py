@@ -150,6 +150,7 @@ class SourceLine:
 
     text: str
     parts: list[Quantity] = field(default_factory=list)  # more than one when the line adds them up
+    shares: list[Quantity] = field(default_factory=list)  # how it divides its amount: "3 cloves: 1 grated, 2 sliced"
     equivalents: list[Quantity] = field(default_factory=list)  # the same amount in another unit
     vague: bool = False  # an amount no number stands for ("a generous glug")
     stems: tuple[str, ...] = ()
@@ -202,6 +203,10 @@ def parse_line(text: str) -> SourceLine:
         line.parts.append(Quantity(Fraction(1), Fraction(1), unit))
     if line.parts and (line.parts[0].unit or line.parts[0].high == 1):
         line.equivalents += [quantity for quantity in inside if quantity.unit]  # "1 cup (240 ml)", "1 (28-ounce) can"
+    if len(line.parts) == 1:
+        shares = [quantity._replace(unit=line.parts[0].unit) for _, quantity, _ in _quantities(outside.partition(":")[2])]
+        if len(shares) > 1 and sum(share.high for share in shares) == line.parts[0].high:
+            line.shares = shares
     line.pieces = _PIECES.intersection(name_key(token) for token in _tokens(main))
     return line
 
@@ -304,6 +309,7 @@ def read_page(text: str) -> Source:
 
 _YIELD_OR_TIME = re.compile(
     r"^((serves|makes|yields?|servings?|feeds)\b.{0,60}|\d+( ?(-|to) ?\d+)? (servings|portions)"
+    r"|serve \d+( ?(-|to) ?\d+)?"  # a misprint for "serves"; "Serve warm" is a step
     r"|(prep(aration)?|cook(ing)?|total|active|inactive|hands-on|start to finish)( time\b.{0,40}|\s*:.{0,60})"
     r"|\d+( ?(-|to) ?\d+)? (minutes?|mins?|hours?|hrs?))$",
     re.IGNORECASE,
@@ -530,6 +536,10 @@ def _half_missing(source: SourceLine, lines: Sequence[Line]) -> bool:
 def _compare_lines(recipe: Content, sources: list[SourceLine], draft_recognized: set[int]) -> tuple[list[Flag], set[int]]:
     """The flags of the ingredient lines, and which source lines (by index) a recipe line was recognized as."""
     lines, notes = recipe.lines, recipe.notes
+    for source in sources:
+        # Either one line for the whole amount or one for each share will do.
+        if source.shares and not any(_recognized(line.names, source) and _problem(line, source, notes) is None for line in lines):
+            source.parts = source.shares
     given, left = _assign(lines, sources, notes)
     flags: dict[int, Flag] = {}
 

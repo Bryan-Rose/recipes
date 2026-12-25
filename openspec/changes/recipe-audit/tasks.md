@@ -40,8 +40,8 @@
 ## 7. The trial (about $3, only after the maintainer agrees to the cost)
 
 - [ ] 7.1 Import "Dinner in One" whole and the first five recipes of two books with other layouts into a scratch database; verify the PR body has, per kind of flag, how many were real mistakes and how many false alarms
-- [ ] 7.2 Compare ten of those recipes with the books themselves by eye, unflagged ones included; verify the PR body says what the check missed and whether any text was lost in the split
-- [ ] 7.3 Fix the rules that caused most false alarms and check the same recipes again, which is free; verify the tests of group 2 still pass and the PR body has the counts before and after
+- [x] 7.2 Compare ten of those recipes with the books themselves by eye, unflagged ones included; verify the PR body says what the check missed and whether any text was lost in the split
+- [x] 7.3 Fix the rules that caused most false alarms and check the same recipes again, which is free; verify the tests of group 2 still pass and the PR body has the counts before and after
 
 ## Workflow follow-up
 

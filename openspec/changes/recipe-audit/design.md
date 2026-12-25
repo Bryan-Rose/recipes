@@ -90,6 +90,9 @@ decimals, number words, ranges, "plus" and an equivalent in brackets. Then:
 3. What is still left is missing or extra. A block line that starts as an ingredient line does is "missing". One that
    doesn't, such as a dropped "Freshly ground black pepper", is "couldn't check", since code can't tell it from a stray line.
 
+A line that divides its own amount ("3 garlic cloves: 1 grated, 2 sliced") may be one line with the whole amount or one line
+for each share, when the shares add up to it.
+
 **Units.** Standard units (cup, tablespoon, teaspoon, ounce, pound, gram and the like) and their abbreviations are a fixed
 table in `audit.py`, with "T" and "t" told apart. Other units ("clove", "sprig") are compared by `name_key`, so only a
 plural, case or hyphen may differ. Aliases are never used for units: after "ounce" is merged into "cup", or "clove" into
