@@ -142,8 +142,8 @@ SHALL NOT be reported as clean.
 
 ### Requirement: A recipe without source text is not checkable
 A recipe with no source text to compare SHALL be reported as "not checkable" with the reason, never as clean. That covers
-photos, a recipe typed by hand, an import from before originals were kept, a missing file, and a source in which no
-ingredient lines are found.
+photos, a recipe typed by hand, an import from before originals were kept, a missing file, a source that was cut off for its
+length, and one in which no ingredient lines are found.
 
 #### Scenario: Photos
 - **WHEN** a recipe imported from photos is checked
@@ -153,6 +153,11 @@ ingredient lines are found.
 - **GIVEN** an imported recipe whose original file is gone from the server
 - **WHEN** it is checked
 - **THEN** it is not checkable, because the file is missing
+
+#### Scenario: A page that was cut off
+- **GIVEN** a recipe imported from a web page so long that only its first part was read
+- **WHEN** it is checked
+- **THEN** it is not checkable, because its source was cut off
 
 ### Requirement: Name differences are not flagged
 A line SHALL NOT be flagged because its ingredient or preparation has another name than the source gives, when the name in
@@ -261,8 +266,8 @@ checkable.
 
 ### Requirement: A flagged recipe can be marked as checked
 The user SHALL be able to mark a flagged recipe "Checked", which takes it off the flagged list for everyone and keeps its
-flags on its original page, and to take the mark back. Marking SHALL be refused when the recipe has no flags or changed
-since the user's page was loaded.
+flags on its original page, and to take the mark back. Marking SHALL be refused when the recipe has no flags, or when
+it or its flags changed since the user's page was loaded.
 
 #### Scenario: A deliberate difference
 - **GIVEN** a recipe flagged because the user halved the salt
@@ -282,10 +287,16 @@ since the user's page was loaded.
 - **WHEN** someone else changes one of its amounts and the user then marks it "Checked"
 - **THEN** the mark is refused and the page shows the recipe as it is now
 
+#### Scenario: Another flag in the meantime
+- **GIVEN** the user has a flagged recipe's original open
+- **WHEN** someone removes an alias, which adds a flag, and the user then marks the recipe "Checked"
+- **THEN** the mark is refused and the page shows the new flag
+
 ### Requirement: A changed recipe loses its mark
-A "Checked" mark SHALL lapse when the recipe's amounts, units, line notes or steps change, or a line is added, removed or
-moved, whether by an edit, a merge or a rename. It SHALL also lapse when the recipe gets a flag it didn't have when it was
-marked, whatever the cause. Another ingredient or preparation name or group heading that adds no flag SHALL NOT end it.
+A "Checked" mark SHALL lapse when the recipe's amounts, units, line notes or steps change, or a line is added, removed
+or put in another place in the order, whether by an edit, a merge or a rename. It SHALL also lapse when the recipe gets
+a flag it didn't have when it was marked, whatever the cause. Another ingredient or preparation name or group heading
+that adds no flag SHALL NOT end it.
 
 #### Scenario: An edited amount
 - **GIVEN** a recipe marked "Checked"
@@ -304,7 +315,8 @@ marked, whatever the cause. Another ingredient or preparation name or group head
 - **THEN** that line is flagged as "couldn't check", and the recipe is in the flagged list again
 
 #### Scenario: A note is deleted
-- **GIVEN** a recipe marked "Checked" for a halved amount of salt, whose notes explain that 1/4 cup of cream was 1/5 cup
+- **GIVEN** a recipe marked "Checked" for a halved amount of salt, whose notes say that the source's 1/5 cup
+  of cream was rounded to 1/4
 - **WHEN** someone deletes that note
 - **THEN** the cream line is flagged, and the recipe is in the flagged list again
 

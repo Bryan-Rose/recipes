@@ -56,6 +56,9 @@ too, with the same value, was "in Claude's draft"; any other came later. Changes
 - **Web page as visible text:** `page_text` again on the stored HTML, treated as text, except that the end of the method is
   unknown (decision 6).
 
+`page_text` cuts what it returns at `MAX_TEXT`. JSON that was cut no longer parses, and cut text may have lost anything, so a
+source of that length makes the recipe not checkable. `page_text` stays as it is, since it must return what Claude read.
+
 `epub.py` already knows how an ingredient line starts; that pattern is shared, not copied.
 
 ### 5. Matching ingredient lines
@@ -64,7 +67,8 @@ too, with the same value, was "in Claude's draft"; any other came later. Changes
 
 - A line is a method line when a recipe step matches it, when it starts with a step number ("3. Serve warm"), or when it
   ends in ".", "!" or "?" and no recipe ingredient line matches it. A dropped "Freshly ground black pepper." with a full stop
-  is therefore flagged as a missing step.
+  is therefore flagged as a missing step. A line that starts with a time and goes on ("15 minutes before serving, stir the
+  sauce") is one too, although it starts with a number.
 - A block starts at a line that starts as an ingredient line does and runs to the next method line. Every line in it is a
   block line, with or without an amount, unless it is a heading (a group's name, or ends with a colon, or is in capitals) or
   about yield or time. So in "1 teaspoon kosher salt", "Freshly ground black pepper", "2 teaspoons cumin seeds", all three
@@ -122,9 +126,11 @@ and every flag the recipe has now is one of those. So:
   recipe's amount, unit or wording, never by a name. A merge that keeps the name recognizable therefore doesn't end the mark.
   Neither does another group heading, which isn't compared.
 
-The page sends a fingerprint of the content and flags it was shown. The server answers 409 when the recipe's is another by
-then, or when the recipe has no flags. It stores what it compared, so an edit that lands between the check and the write needs
-no lock: the stored mark doesn't fit the edited recipe and so doesn't hold.
+The page sends one fingerprint of both the content and the flags it was shown. The server works out the same from the
+recipe as it is now and answers 409 when the two differ, so a flag that appeared since the page was loaded refuses the
+mark even if the content is the same. It also answers 409 when the recipe has no flags. It stores what it compared, so
+an edit that lands between the check and the write needs no lock: the stored mark doesn't fit the edited recipe and so
+doesn't hold.
 
 *Alternative:* a boolean cleared by each write. One forgotten path would leave a wrong recipe marked as checked.
 
