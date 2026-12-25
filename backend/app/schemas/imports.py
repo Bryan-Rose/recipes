@@ -113,7 +113,8 @@ class ImportRead(ImportUsage):
 
 class ImportDetail(ImportRead):
     text: str | None = Field(
-        description="Text import: what was pasted; cookbook import: the recipe's text. None if its file is missing. The rest is served as files."
+        description="What Claude read: the pasted text, a cookbook recipe's text or what was taken from a web page. "
+        "None for photos or if its file is missing. The rest is served as files."
     )
 
 

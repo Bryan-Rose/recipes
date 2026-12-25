@@ -5,6 +5,7 @@ import { useAuthConfig, useLogout, useMe } from './api/auth'
 import { describeError } from './api/errors'
 import { ErrorState, Loading } from './components/Feedback'
 import { Account } from './routes/Account'
+import { AuditOverview } from './routes/AuditOverview'
 import { AuthorPage, CookbookIndex, CookbookPage } from './routes/Cookbooks'
 import { LoginPage } from './routes/LoginPage'
 import { Duplicates } from './routes/Duplicates'
@@ -41,6 +42,7 @@ function App() {
               <Link to="/plan">Meal plan</Link>
               <Link to="/shopping">Shopping list</Link>
               <Link to="/lookups">Lookups</Link>
+              <Link to="/audit">Check recipes</Link>
               {importEnabled && <Link to="/import-costs">Import costs</Link>}
               {!loginFree && (
                 <>
@@ -89,6 +91,7 @@ function AppRoutes({ isAdmin, loginFree }: { isAdmin: boolean; loginFree: boolea
       <Route path="/lookups/:kind?" element={<Lookups />} />
       <Route path="/plan" element={<MealPlan />} />
       <Route path="/shopping" element={<ShoppingList />} />
+      <Route path="/audit" element={<AuditOverview />} />
       <Route path="/import-costs" element={<ImportCosts />} />
       <Route path="/imports/:importId" element={<ImportOriginal />} />
       <Route path="/account" element={loginFree ? <NotFound /> : <Account />} />

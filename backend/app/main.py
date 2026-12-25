@@ -8,7 +8,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.auth import get_current_user
 from app.config import get_settings
-from app.routers import auth, cookbooks, images, imports, lookups, meal_plan, recipes, shopping, users
+from app.routers import audit, auth, cookbooks, images, imports, lookups, meal_plan, recipes, shopping, users
 
 settings = get_settings()
 
@@ -80,6 +80,7 @@ for lookup_router in lookups.routers:
 app.include_router(users.router, dependencies=signed_in)
 app.include_router(imports.router, dependencies=signed_in)
 app.include_router(images.router, dependencies=signed_in)
+app.include_router(audit.router, dependencies=signed_in)
 app.include_router(shopping.router, dependencies=signed_in)
 app.include_router(meal_plan.router, dependencies=signed_in)
 

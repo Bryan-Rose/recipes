@@ -1,22 +1,24 @@
 import { Link, useParams } from 'react-router'
 
-import { useImport } from '../api/recipes'
+import { useImport, useRecipe } from '../api/recipes'
+import type { ImportDetail } from '../api/types'
+import { AuditPanel } from '../components/AuditPanel'
 import { OUTCOME, SOURCE } from '../components/cost'
 import { ErrorState, Loading } from '../components/Feedback'
+import { IngredientSection, MethodSection } from '../components/RecipeBody'
 
-/** What one import sent to Claude, to check a recipe against what it was read from. */
+/** What one import sent to Claude, beside the recipe saved from it and where the two differ. */
 export function ImportOriginal() {
   const { importId } = useParams()
-  const id = Number(importId)
-  const { data: row, isPending, error } = useImport(id)
+  const { data: row, isPending, error } = useImport(Number(importId))
   if (isPending) return <Loading what="import" />
   if (error) return <ErrorState error={error} what="import" />
 
-  const file = (part: number) => `/api/imports/${id}/original/${part}`
   return (
     <div className="stack">
-      <p style={{ marginTop: 0 }}>
+      <p className="row" style={{ marginTop: 0 }}>
         <Link to="/import-costs">← Import costs</Link>
+        {row.recipe && <Link to="/audit">← Check recipes</Link>}
       </p>
       <div className="page-header">
         <h1>Original import</h1>
@@ -31,30 +33,44 @@ export function ImportOriginal() {
           OUTCOME[row.outcome].toLowerCase()
         )}
       </p>
-      {row.original_parts === 0 ? (
-        <p className="muted">This import is from before originals were kept.</p>
-      ) : row.source === 'text' || row.source === 'cookbook' ? (
+      {row.recipe ? (
         <>
-          {row.source === 'cookbook' && (
-            <p>
-              From {row.book_file}.{' '}
-              <a href={file(1)} target="_blank" rel="noreferrer">
-                The recipe's HTML
-              </a>{' '}
-              in the book opens as text.
-            </p>
-          )}
-          {row.text === null ? (
-            <p className="error-box">The text's file is missing from the server.</p>
-          ) : (
-            <pre className="card original-text">{row.text}</pre>
-          )}
+          <AuditPanel recipeId={row.recipe.id} />
+          <div className="compare-columns">
+            <section className="stack" aria-label="Source">
+              <Source row={row} />
+            </section>
+            <section className="stack" aria-label="Recipe">
+              <SavedRecipe id={row.recipe.id} />
+            </section>
+          </div>
         </>
-      ) : row.source === 'photos' ? (
-        Array.from({ length: row.original_parts }, (_, part) => (
-          <img key={part} className="card original-photo" src={file(part)} alt={`Page ${part + 1}`} />
-        ))
       ) : (
+        <Source row={row} />
+      )}
+    </div>
+  )
+}
+
+function Source({ row }: { row: ImportDetail }) {
+  const file = (part: number) => `/api/imports/${row.id}/original/${part}`
+  if (row.original_parts === 0) return <p className="muted">This import is from before originals were kept.</p>
+  if (row.source === 'photos')
+    return Array.from({ length: row.original_parts }, (_, part) => (
+      <img key={part} className="card original-photo" src={file(part)} alt={`Page ${part + 1}`} />
+    ))
+  return (
+    <>
+      {row.source === 'cookbook' && (
+        <p>
+          From {row.book_file}.{' '}
+          <a href={file(1)} target="_blank" rel="noreferrer">
+            The recipe's HTML
+          </a>{' '}
+          in the book opens as text.
+        </p>
+      )}
+      {row.source === 'url' && (
         <p>
           Fetched from{' '}
           <a href={row.page_url ?? undefined} target="_blank" rel="noreferrer">
@@ -64,9 +80,32 @@ export function ImportOriginal() {
           <a href={file(0)} target="_blank" rel="noreferrer">
             The page's HTML
           </a>
-          , as downloaded, opens as text.
+          , as downloaded, opens as text. This was read from it:
         </p>
       )}
-    </div>
+      {row.text === null ? (
+        <p className="error-box">The text's file is missing from the server.</p>
+      ) : (
+        <pre className="card original-text">{row.text}</pre>
+      )}
+    </>
+  )
+}
+
+function SavedRecipe({ id }: { id: number }) {
+  const { data: recipe, isPending, error } = useRecipe(id)
+  if (isPending) return <Loading what="recipe" />
+  if (error) return <ErrorState error={error} what="this recipe" />
+  return (
+    <>
+      <IngredientSection recipe={recipe} servings={null} />
+      <MethodSection steps={recipe.steps} />
+      {recipe.notes && (
+        <section>
+          <h2 className="section-heading">Notes</h2>
+          <p className="recipe-notes">{recipe.notes}</p>
+        </section>
+      )}
+    </>
   )
 }

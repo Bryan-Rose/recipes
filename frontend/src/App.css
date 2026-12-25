@@ -644,6 +644,34 @@
   margin: 0;
 }
 
+.compare-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (max-width: 46rem) {
+  .compare-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.audit-flags {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.audit-flags li + li {
+  margin-top: 0.75rem;
+}
+
+/* A long word or address in a source wraps instead of widening the page. */
+.audit-flags,
+.compare-columns {
+  overflow-wrap: anywhere;
+}
+
 .original-photo {
   display: block;
   max-width: 100%;

@@ -200,3 +200,28 @@ def test_cookbook_import_columns_keep_existing_imports(alembic_config: Config):
         )
         assert row.one() == ("url", 0.5, "abc", "https://example.com", None, None, None)
     engine.dispose()
+
+
+def test_audit_columns_keep_existing_rows(alembic_config: Config):
+    command.upgrade(alembic_config, "89d41ac71b2f")
+    engine = create_engine(alembic_config.attributes["url"])
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO users (id, username, full_name, is_active, is_superuser) VALUES (1, 'cook', 'Cook', 1, 0)"))
+        connection.execute(text("INSERT INTO recipes (id, name, created_user_id) VALUES (1, 'Soup', 1)"))
+        connection.execute(
+            text(
+                "INSERT INTO recipe_imports (recipe_id, source, model, input_tokens, output_tokens, outcome, original, original_parts)"
+                " VALUES (1, 'text', 'm', 1, 2, 'draft', 'abc', 1)"
+            )
+        )
+    command.upgrade(alembic_config, "head")
+    with engine.connect() as connection:
+        row = connection.execute(
+            text("SELECT r.name, r.checked, i.original, i.draft FROM recipes r JOIN recipe_imports i ON i.recipe_id = r.id")
+        )
+        assert row.one() == ("Soup", None, "abc", None)
+
+    command.downgrade(alembic_config, "89d41ac71b2f")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT count(*) FROM recipes WHERE name = 'SOUP'")).scalar() == 1  # still NOCASE
+    engine.dispose()
