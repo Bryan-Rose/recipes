@@ -56,6 +56,8 @@ const recipe = {
     },
   ],
   steps: [{ id: 1, text: 'Mix and fry.' }],
+  requirements: [],
+  tags: [],
 } as unknown as Recipe
 
 function show(data: ImportDetail, audit: Audit = clean) {
@@ -68,6 +70,24 @@ function show(data: ImportDetail, audit: Audit = clean) {
 }
 
 beforeEach(() => signedIn())
+
+it('opens the editor, which leads back to the check as it is after the fix', async () => {
+  show(detail, flagged)
+  server.use(
+    ...['cookbooks', 'authors', 'tags', 'ingredients', 'measurements', 'preparations'].map((kind) =>
+      http.get(`/api/${kind}/`, () => HttpResponse.json([])),
+    ),
+  )
+  const user = userEvent.setup()
+  await screen.findByText('3 differences from the source.')
+  await user.click(screen.getByRole('link', { name: 'Edit recipe' }))
+  expect(await screen.findByRole('heading', { name: 'Edit recipe' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '← Back to the original import' })).toHaveAttribute('href', '/imports/3')
+
+  server.use(http.get('/api/recipes/7/audit', () => HttpResponse.json(clean)))
+  await user.click(screen.getByRole('button', { name: 'Done' }))
+  expect(await screen.findByText(/^No differences found/)).toBeInTheDocument()
+})
 
 it('shows the pasted text and the recipe saved from it', async () => {
   show(detail)
