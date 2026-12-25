@@ -9,14 +9,14 @@
 
 - [ ] 2.1 Write the source readers in `services/audit.py`: stored text, a page's schema.org JSON (with sections), a page's visible text, and the reasons a recipe isn't checkable; share the ingredient line pattern with `epub.py`; verify with pytest for each source and each reason
 - [ ] 2.2 Parse a source line's amounts and units: fraction signs, mixed numbers, decimals, number words, ranges, "plus", brackets, "T" and "t"; verify with a table of cases in pytest
-- [ ] 2.3 Match ingredient lines and flag amounts, units, missing, extra and unreadable lines; verify with a pytest for each scenario on amounts, units, lines, names, added amounts, ranges and rounding in the `recipe-audit` spec, using text written for the tests rather than taken from a book
-- [ ] 2.4 Match steps by sentence; verify with a pytest for each step scenario, including the story, the tip in the notes and the page with comments
+- [ ] 2.3 Match ingredient lines and flag amounts, units, missing, extra and unreadable lines; verify with a pytest for each scenario on amounts, units, lines, names, added amounts, ranges and rounding in the `recipe-audit` spec, including "Freshly ground black pepper" dropped as the first, a middle and the last line, using text written for the tests rather than taken from a book
+- [ ] 2.4 Match steps by sentence; verify with a pytest for each step scenario, including the dropped first step, the story, the tip in the notes and the page with comments
 - [ ] 2.5 Compare the kept draft too and say when each flag arose; verify with pytest (in the draft, later, not known)
-- [ ] 2.6 Add a test that takes a clean recipe, makes one mistake at a time (amount, unit, a dropped line, an added line, a dropped sentence, a changed number in a step) and expects a flag each time, plus the first book's two known mistakes; verify it fails when the comparison is switched off, then restore
+- [ ] 2.6 Add a test that takes a clean recipe, makes one mistake at a time (amount, unit, a merged standard unit, a merged piece unit, a dropped line with and without an amount, an added line, a dropped first and last sentence, a changed number in a step) and expects a flag each time, plus the first book's two known mistakes; verify it fails when the comparison is switched off, then restore
 
 ## 3. The API
 
-- [ ] 3.1 Add the fingerprint, `GET /recipes/{id}/audit`, and `PUT` and `DELETE /recipes/{id}/checked`, behind the login; verify with backend tests: marking, taking back, 409 on an old fingerprint, and that an edit, a reorder and a unit merge end the mark while an ingredient merge doesn't
+- [ ] 3.1 Add the fingerprint, `GET /recipes/{id}/audit`, and `PUT` and `DELETE /recipes/{id}/checked`, behind the login; verify with backend tests: marking, taking back, 409 on an old fingerprint and on a recipe without flags, and that an edit, a reorder and a unit merge end the mark while an ingredient merge doesn't
 - [ ] 3.2 Add `GET /audit/` with its cookbook filter and counts, and return the text read from a web page with `GET /imports/{id}`; verify with backend tests for each flagged list scenario
 - [ ] 3.3 Time `GET /audit/` with 4,000 synthetic recipes and with one cookbook of 100; verify they are under 30 s and 3 s, with both numbers in the PR body
 - [ ] 3.4 Run `npm run gen:api` and commit `schema.d.ts`; verify `make check` passes

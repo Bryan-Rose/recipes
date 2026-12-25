@@ -60,6 +60,11 @@ and the recipe's amount and unit. The same amount or unit written another way SH
 - **WHEN** the recipe is checked
 - **THEN** the line is flagged, although "ounce" is now an alias of "cup"
 
+#### Scenario: A merge of units that count pieces
+- **GIVEN** the source line "2 cloves garlic" and a recipe whose "clove" was merged into "sprig"
+- **WHEN** the recipe is checked
+- **THEN** the line is flagged, although "clove" is now an alias of "sprig"
+
 ### Requirement: Missing and extra ingredient lines are flagged
 The check SHALL flag each ingredient line of the source that no recipe line stands for, and each recipe line that stands
 for no line of the source.
@@ -68,6 +73,12 @@ for no line of the source.
 - **GIVEN** a source with 9 ingredient lines, one of them "2 teaspoons cumin seeds", and a recipe without cumin
 - **WHEN** the recipe is checked
 - **THEN** "2 teaspoons cumin seeds" is flagged as missing
+
+#### Scenario: A dropped line without an amount
+- **GIVEN** a source whose ingredients end in "1 teaspoon kosher salt" and "Freshly ground black pepper", and a recipe
+  without pepper
+- **WHEN** the recipe is checked
+- **THEN** "Freshly ground black pepper" is flagged as missing or "couldn't check", and the recipe is not clean
 
 #### Scenario: An added line
 - **GIVEN** a recipe with a line "1 cup sugar" and a source that doesn't mention sugar
@@ -88,6 +99,11 @@ the next begins SHALL NOT be flagged.
 - **GIVEN** the source says "Drain. Reserve 1 cup of the water." and the recipe's step only "Drain."
 - **WHEN** the recipe is checked
 - **THEN** "Reserve 1 cup of the water." is flagged as missing
+
+#### Scenario: A dropped first step
+- **GIVEN** a source whose method starts with "Heat the oven to 400 degrees." and a recipe without that step
+- **WHEN** the recipe is checked
+- **THEN** "Heat the oven to 400 degrees." is flagged
 
 #### Scenario: A changed number
 - **GIVEN** the source says "Bake for 45 minutes" and the recipe "Bake for 25 minutes"
@@ -239,8 +255,8 @@ checkable.
 
 ### Requirement: A flagged recipe can be marked as checked
 The user SHALL be able to mark a flagged recipe "Checked", which takes it off the flagged list for everyone and keeps its
-flags on its original page, and to take the mark back. Marking SHALL be refused when the recipe changed since the user's
-page was loaded.
+flags on its original page, and to take the mark back. Marking SHALL be refused when the recipe has no flags or changed
+since the user's page was loaded.
 
 #### Scenario: A deliberate difference
 - **GIVEN** a recipe flagged because the user halved the salt
@@ -251,6 +267,10 @@ page was loaded.
 - **WHEN** the user takes the mark back
 - **THEN** the recipe is in the flagged list again
 
+#### Scenario: Nothing to mark
+- **WHEN** a clean or not checkable recipe is to be marked "Checked"
+- **THEN** the mark is refused
+
 #### Scenario: Changed in the meantime
 - **GIVEN** the user has a flagged recipe's original open
 - **WHEN** someone else changes one of its amounts and the user then marks it "Checked"
@@ -258,7 +278,8 @@ page was loaded.
 
 ### Requirement: A changed recipe loses its mark
 A "Checked" mark SHALL lapse when the recipe's amounts, units, line notes or steps change, or a line is added, removed or
-moved, whether by an edit, a merge or a rename. Another ingredient or preparation name alone SHALL NOT end it.
+moved, whether by an edit, a merge or a rename. Another ingredient or preparation name or group heading alone SHALL NOT
+end it.
 
 #### Scenario: An edited amount
 - **GIVEN** a recipe marked "Checked"

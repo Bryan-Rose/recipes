@@ -69,13 +69,17 @@ words, ranges, "plus" and an equivalent in brackets. Then:
 2. Leftover recipe lines and source lines with the same amount and unit are paired by position. If the draft's line for that
    source line matched by its words, only the name changed since, and nothing is flagged. If not, it is "couldn't check".
 3. What is still left is missing or extra. A source line counts as missing when it starts as an ingredient line does and
-   isn't part of a step. Another unmatched line between the first and last ingredient line is a heading if it is a group's
-   name, ends with a colon or is in capitals, and "couldn't check" otherwise.
+   isn't part of a step. No other line from the first ingredient line on is skipped silently: it belongs to the method
+   (decision 6), is a heading (a group's name, ends with a colon, in capitals) or a line about yield or time, or it is
+   "couldn't check". So a dropped "Freshly ground black pepper" is flagged, although nothing in it looks like an amount.
+4. An ingredient without an amount can also come first. The lines directly above the first ingredient line are treated the
+   same, up to the nearest title, heading, yield or time line, or full sentence, where the story begins.
 
 **Units.** Standard units (cup, tablespoon, teaspoon, ounce, pound, gram and the like) and their abbreviations are a fixed
-table in `audit.py`, with "T" and "t" told apart. Aliases aren't used for them: after "ounce" is merged into "cup",
-"ounce" is an alias of "cup", which would hide exactly the damage to be found. Other units ("clove", "sprig") are compared
-with `name_key` and aliases. A count without a unit accepts "whole" or a piece named in the line.
+table in `audit.py`, with "T" and "t" told apart. Other units ("clove", "sprig") are compared by `name_key`, so only a
+plural, case or hyphen may differ. Aliases are never used for units: after "ounce" is merged into "cup", or "clove" into
+"sprig", the old name is an alias of the new one, which would hide exactly the damage to be found. A harmless merge of two
+such units is flagged too, and "Checked" settles it. A count without a unit accepts "whole" or a piece named in the line.
 
 *Alternative:* have Claude return the source line with each ingredient. It would make matching trivial, but costs more
 output on every import, doesn't work for recipes already imported, and trusts the reader to report on itself.
@@ -87,9 +91,11 @@ Equal sentences match. The rest are paired by similarity (`difflib`): a close pa
 one is missing, and a recipe sentence without one isn't in the source. Comparing sentences rather than steps means a step
 split in two isn't a difference.
 
-The method starts at the first source sentence that a step matches, so a story above it is ignored. It ends with the text,
-and what the recipe's notes or ingredient lines hold counts as covered. In a visible-text page, comments and adverts follow
-the method, so there it ends at the last match, with one "couldn't check" flag about the end.
+The method is everything below the first ingredient line that isn't an ingredient line, heading, yield or time, so a story
+above the ingredients is ignored while a dropped first step is flagged. It ends with the text, and what the recipe's notes or
+ingredient lines hold counts as covered. A web page's schema.org JSON names its steps, so there the method is exactly those.
+In a visible-text page, comments and adverts follow the method, so there it ends at the last match, with one "couldn't
+check" flag about the end.
 
 A source where no ingredient line is found makes the recipe not checkable rather than flagging every line.
 
@@ -98,9 +104,12 @@ A source where no ingredient line is found makes the recipe not checkable rather
 `recipes.checked` is a nullable string: a SHA-256 of the lines' amounts, unit names and notes and the steps, in order, as
 they were when marked. The mark holds while it equals the recipe's fingerprint now. Every way of changing a recipe is
 covered without touching it, merges and renames included. Ingredient and preparation names are left out, since they are
-never a difference (spec: "Name differences are not flagged").
+never a difference (spec: "Name differences are not flagged"). So are group headings, which aren't compared: moving a line
+ends the mark, giving it another heading doesn't.
 
-The page sends the fingerprint it was shown, and the server answers 409 when the recipe's is another by then.
+The page sends the fingerprint it was shown. The server answers 409 when the recipe's is another by then, or when the recipe
+has no flags. It stores the fingerprint it was sent, never one worked out while saving, so an edit that lands between the
+check and the write needs no lock: the stored mark doesn't fit the edited recipe and so doesn't hold.
 
 Changing what goes into the fingerprint ends every mark; a comment beside it says so.
 
@@ -134,7 +143,9 @@ Saving first keeps one path for all recipes, and a false alarm then doesn't leav
   The trial also compares ten recipes with the book by eye and counts what the check missed.
 - [A wrong ingredient that shares a word with the right one, such as "chicken stock" for "chicken"] → Not flagged, since
   names aren't compared. The side-by-side view shows it.
-- [A wrong ingredient picked while editing] → Not flagged when the draft had the right one, because it looks like a rename.
+- [A wrong ingredient picked while editing] → Not flagged when the draft had the right one, because it looks like a rename. A
+  "Checked" mark stays as well, for the same reason: after a merge or rename the two can't be told apart without an edit
+  history, which is out of scope.
 - [Checking 3,900 recipes takes long] → Measured in the tasks, with one cookbook under 3 seconds and all under 30 as the
   target. If it is slower, cache results by fingerprint.
 - [`page_text` changes later] → Old pages are then read with the new rules, which may not be the text Claude saw. The stored
