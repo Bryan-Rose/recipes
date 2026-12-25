@@ -160,6 +160,15 @@ def test_prompt_names_units_in_full_and_pieces_by_the_piece(client: TestClient, 
     assert "existing" not in system and "tags" not in system
 
 
+def test_prompt_keeps_a_containers_size_in_the_measurement(client: TestClient, fake_api: FakeApi):
+    """Claude made "1 (14.5-ounce) can" a plain "can", with the size only in the note."""
+    client.post("/imports/text", json={"text": "Pancakes"})
+    system = " ".join(fake_api.requests[0]["system"].split())
+    assert '"1 (14 1/2 oz) can diced tomatoes" is 1, "14.5-ounce can", "diced tomatoes"' in system
+    assert 'is 1, "14-ounce package", "silken tofu", note "12- to 14-ounce"' in system
+    assert '"1 package romaine hearts (6 to 8 ounces), chopped" is 8, "ounce", "romaine heart"' in system
+
+
 def test_prompt_keeps_ingredient_names_to_what_you_buy(client: TestClient, fake_api: FakeApi):
     client.post("/imports/text", json={"text": "Pancakes"})
     system = " ".join(fake_api.requests[0]["system"].split())

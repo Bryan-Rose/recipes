@@ -56,6 +56,28 @@ name. When a line counts whole items, the draft SHALL use the measurement "whole
 - **WHEN** a recipe line reads "2 large eggs"
 - **THEN** the draft line has amount 2, measurement "whole" and ingredient "egg"
 
+### Requirement: Drafts keep a container's size in the measurement
+When a line gives the size of a can, jar, package or other container, the draft's measurement SHALL be the size and the
+container, and the size SHALL NOT be only in the note. For a range of sizes, the measurement SHALL have the larger, with
+the range in the note. One package or bag of fresh produce given with its weight SHALL instead use the weight as the
+amount, with the package in the note.
+
+#### Scenario: A sized can
+- **WHEN** a recipe line reads "1 (14 1/2 oz) can diced tomatoes"
+- **THEN** the draft line has amount 1 and measurement "14.5-ounce can"
+
+#### Scenario: Several cans
+- **WHEN** a recipe line reads "2 (15-ounce) cans chickpeas"
+- **THEN** the draft line has amount 2 and measurement "15-ounce can"
+
+#### Scenario: A range of sizes
+- **WHEN** a recipe line reads "1 (12- to 14-ounce) package silken tofu"
+- **THEN** the draft line's measurement is "14-ounce package" and its note includes "12- to 14-ounce"
+
+#### Scenario: A package of fresh produce
+- **WHEN** a recipe line reads "1 package romaine hearts (6 to 8 ounces), chopped"
+- **THEN** the draft line has amount 8 and measurement "ounce", and its note includes "1 package, 6 to 8 ounces"
+
 ### Requirement: Drafts name the ingredient you buy
 A draft's ingredient SHALL name what is bought. Freshness, state and packing SHALL go in the line note. A part of an
 ingredient (its leaves or stems) SHALL name the ingredient, with the part in the note and not in the preparation; zest

@@ -155,6 +155,7 @@ class SourceLine:
     part_words: list[frozenset[str]] = field(default_factory=list)  # what the line says of each part
     share_words: list[frozenset[str]] = field(default_factory=list)
     equivalents: list[Quantity] = field(default_factory=list)  # the same amount in another unit
+    sizes: list[Quantity] = field(default_factory=list)  # what a container can hold: "2 (15-ounce) cans"
     vague: bool = False  # an amount no number stands for ("a generous glug")
     stems: tuple[str, ...] = ()
     pieces: frozenset[str] = frozenset()  # what it counts, such as cloves or cans
@@ -200,6 +201,8 @@ def parse_line(text: str) -> SourceLine:
     starts = []
     for start, quantity, tied in _quantities(outside):
         before = outside[:start].rstrip().lower()
+        if line.parts and quantity.unit:
+            line.sizes.append(quantity)
         if not line.parts or re.search(r"(\bplus|\+|\band)$", before) and not tied:
             line.parts.append(quantity)
             starts.append(start)
@@ -208,6 +211,7 @@ def parse_line(text: str) -> SourceLine:
         elif tied and quantity.unit and line.parts[0].high == 1:
             line.equivalents.append(quantity)  # "1 28-ounce can"
         end = start
+    line.sizes += [quantity for quantity in inside if quantity.unit]
     line.part_words = _words_after(outside, starts)
     if not line.parts and re.match(r"(an?|juice of an?|zest of an?)\b", main, re.IGNORECASE) and not line.vague:
         unit = _unit(re.sub(r"^.*?\ban?\s+", "", main, count=1, flags=re.IGNORECASE))
@@ -438,6 +442,10 @@ def _unit_fits(line: Line, quantity: Quantity, source: SourceLine) -> bool:
     if quantity.unit:
         return _UNIT_OF.get(name_key(unit), name_key(unit)) == quantity.unit
     words = [name_key(word) for word in _tokens(unit)]
+    if size := next((size for _, size, _ in _quantities(_plain(unit)) if size.unit), None):  # "14.5-ounce can"
+        if not any((size.high, size.unit) == (given.high, given.unit) for given in source.sizes):
+            return False
+        words = words[-1:]
     if any(word in _UNIT_OF for word in words):
         return False
     written = {name_key(token) for token in _tokens(source.text)}
