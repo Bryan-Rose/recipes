@@ -62,14 +62,16 @@ too, with the same value, was "in Claude's draft"; any other came later. Changes
 
 **Ingredient blocks.** Each source line is first given one role, so that no line has two and none is skipped silently:
 
-- A line that a recipe step matches, or that ends in ".", "!" or "?" and that no recipe ingredient line matches, is a method
-  line.
-- A block starts at a line that starts as an ingredient line does and runs to the next method line. Every line in it is an
-  ingredient line, with or without an amount, unless it is a heading (a group's name, ends with a colon, in capitals) or
+- A line is a method line when a recipe step matches it, when it starts with a step number ("3. Serve warm"), or when it
+  ends in ".", "!" or "?" and no recipe ingredient line matches it. A dropped "Freshly ground black pepper." with a full stop
+  is therefore flagged as a missing step.
+- A block starts at a line that starts as an ingredient line does and runs to the next method line. Every line in it is a
+  block line, with or without an amount, unless it is a heading (a group's name, or ends with a colon, or is in capitals) or
   about yield or time. So in "1 teaspoon kosher salt", "Freshly ground black pepper", "2 teaspoons cumin seeds", all three
   are. A source with sub-recipes has several blocks.
-- An ingredient without an amount can come first, so the block also takes the lines directly above it, up to a title,
-  heading, yield or time line, or a sentence of six words or more. That is where the story ends.
+- An ingredient without an amount can come first, so the block also takes the lines directly above it, up to a title
+  (the text's first line, or the recipe's or draft's name), a heading, a yield or time line, or a sentence of six words or
+  more. That is where the story ends.
 - Everything after the first block that isn't in a block, a heading, or about yield or time is the method (decision 6).
 
 **Matching.** A source line is parsed into its amounts with units and the remaining words: fraction signs, "1 1/2",
@@ -80,7 +82,7 @@ decimals, number words, ranges, "plus" and an equivalent in brackets. Then:
    so "Freshly ground pepper" is found although it has no amount.
 2. Leftover recipe lines and source lines with the same amount and unit are paired by position. If the draft's line for that
    source line matched by its words, only the name changed since, and nothing is flagged. If not, it is "couldn't check".
-3. What is still left is missing or extra. An ingredient line of the source that starts as one does is "missing". One that
+3. What is still left is missing or extra. A block line that starts as an ingredient line does is "missing". One that
    doesn't, such as a dropped "Freshly ground black pepper", is "couldn't check", since code can't tell it from a stray line.
 
 **Units.** Standard units (cup, tablespoon, teaspoon, ounce, pound, gram and the like) and their abbreviations are a fixed
@@ -107,19 +109,22 @@ check" flag about the end.
 
 A source where no ingredient line is found makes the recipe not checkable rather than flagging every line.
 
-### 7. "Checked" is a fingerprint, not a flag to clear
+### 7. "Checked" covers what the user saw, not a flag to clear
 
-`recipes.checked` is a nullable string: a SHA-256 of the lines' amounts, unit names and notes and the steps, in order, as
-they were when marked. The mark holds while it equals the recipe's fingerprint now. Every way of changing a recipe is
-covered without touching it, merges and renames included. Ingredient and preparation names are left out, since they are
-never a difference (spec: "Name differences are not flagged"). So are group headings, which aren't compared: moving a line
-ends the mark, giving it another heading doesn't.
+`recipes.checked` is a nullable JSON column with what was there when the recipe was marked: a SHA-256 of its content (the
+lines' amounts, unit names and notes and the steps, in order) and its flags. The mark holds while the content is the same
+and every flag the recipe has now is one of those. So:
 
-The page sends the fingerprint it was shown. The server answers 409 when the recipe's is another by then, or when the recipe
-has no flags. It stores the fingerprint it was sent, never one worked out while saving, so an edit that lands between the
-check and the write needs no lock: the stored mark doesn't fit the edited recipe and so doesn't hold.
+- Every way of changing a recipe is covered without touching it, merges and renames included.
+- A new flag always ends the mark, whatever caused it: a removed alias, a deleted note that explained a rounded amount, or a
+  better rule. A flag that goes away doesn't.
+- Ingredient and preparation names aren't part of the content, and a flag is told apart by its kind, source line and the
+  recipe's amount, unit or wording, never by a name. A merge that keeps the name recognizable therefore doesn't end the mark.
+  Neither does another group heading, which isn't compared.
 
-Changing what goes into the fingerprint ends every mark; a comment beside it says so.
+The page sends a fingerprint of the content and flags it was shown. The server answers 409 when the recipe's is another by
+then, or when the recipe has no flags. It stores what it compared, so an edit that lands between the check and the write needs
+no lock: the stored mark doesn't fit the edited recipe and so doesn't hold.
 
 *Alternative:* a boolean cleared by each write. One forgotten path would leave a wrong recipe marked as checked.
 
@@ -128,8 +133,8 @@ Changing what goes into the fingerprint ends every mark; a comment beside it say
 - `GET /recipes/{id}/audit`: status (`clean`, `flagged` or `not_checkable`), reason, flags, fingerprint and whether it is
   marked.
 - `PUT /recipes/{id}/checked` with the fingerprint, and `DELETE` to take it back.
-- `GET /audit/?cookbook_id=`: the flagged recipes and the counts. Recipes with a valid mark are counted without comparing
-  them.
+- `GET /audit/?cookbook_id=`: the flagged recipes and the counts. Marked recipes are compared too, to find
+  new flags.
 - `GET /imports/{id}` also returns `text` for a web page.
 
 The original page gets two columns, stacked on a narrow screen, with the flags as a list above them. The list is a page of
@@ -155,7 +160,7 @@ Saving first keeps one path for all recipes, and a false alarm then doesn't leav
   "Checked" mark stays as well, for the same reason: after a merge or rename the two can't be told apart without an edit
   history, which is out of scope.
 - [Checking 3,900 recipes takes long] → Measured in the tasks, with one cookbook under 3 seconds and all under 30 as the
-  target. If it is slower, cache results by fingerprint.
+  target. If it is slower, cache the results.
 - [`page_text` changes later] → Old pages are then read with the new rules, which may not be the text Claude saw. The stored
   HTML makes that visible, and it affects only web pages.
 

@@ -284,8 +284,8 @@ since the user's page was loaded.
 
 ### Requirement: A changed recipe loses its mark
 A "Checked" mark SHALL lapse when the recipe's amounts, units, line notes or steps change, or a line is added, removed or
-moved, whether by an edit, a merge or a rename. Another ingredient or preparation name or group heading alone SHALL NOT
-end it.
+moved, whether by an edit, a merge or a rename. It SHALL also lapse when the recipe gets a flag it didn't have when it was
+marked, whatever the cause. Another ingredient or preparation name or group heading that adds no flag SHALL NOT end it.
 
 #### Scenario: An edited amount
 - **GIVEN** a recipe marked "Checked"
@@ -296,6 +296,17 @@ end it.
 - **GIVEN** a recipe marked "Checked" that uses "scallion"
 - **WHEN** "scallion" is merged into "green onion"
 - **THEN** the recipe is still marked "Checked"
+
+#### Scenario: An alias is removed
+- **GIVEN** a recipe marked "Checked" for a halved amount of salt, whose line for the source's "2 scallions" names "green
+  onion", and which has no kept draft
+- **WHEN** the alias "scallion" is removed from "green onion"
+- **THEN** that line is flagged as "couldn't check", and the recipe is in the flagged list again
+
+#### Scenario: A note is deleted
+- **GIVEN** a recipe marked "Checked" for a halved amount of salt, whose notes explain that 1/4 cup of cream was 1/5 cup
+- **WHEN** someone deletes that note
+- **THEN** the cream line is flagged, and the recipe is in the flagged list again
 
 #### Scenario: A merge that changes a unit
 - **GIVEN** a flagged recipe marked "Checked" that uses "ounce"
