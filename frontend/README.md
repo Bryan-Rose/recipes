@@ -60,7 +60,7 @@ src/
               shared form pieces
   routes/     RecipeList, RecipeDetail, RecipeEdit → Create/EditRecipeForm, ImportRecipe (paste, photos or link → review in
               CreateRecipeForm), ImportCosts, Cookbooks (index, cookbook, author), MealPlan, ShoppingList, Lookups,
-              Duplicates, LoginPage, Account, UserAdmin
+              Duplicates, AuditOverview (Check recipes), LoginPage, Account, UserAdmin
   styles/     tokens.css — the whole palette, light and dark
 ```
 

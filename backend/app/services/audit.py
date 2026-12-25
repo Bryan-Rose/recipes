@@ -497,7 +497,8 @@ def _assign(lines: Sequence[Line], sources: Sequence[SourceLine], notes: str) ->
             said = len(extra & set(source.stems)) / len(extra) if extra else 0
             apart = abs(r / len(lines) - s / len(sources))
             fits = _problem(line, source, notes) in (None, "range", "rounded")
-            scores.append((2 * name + fits + 0.5 * said - 0.2 * apart, r, s))
+            # Names decide; the rest only settles lines whose names fit about as well, such as salt under two headings.
+            scores.append((2 * name + 0.4 * fits + 0.3 * said - 0.2 * apart, r, s))
     given: dict[int, list[int]] = {}
     placed: set[int] = set()
     scores.sort(key=lambda score: (-score[0], score[1], score[2]))
@@ -575,9 +576,11 @@ def _sentences(texts: Iterable[str]) -> list[str]:
 
 # How alike two sentences must be to be one that was reworded rather than two that have nothing to do with each other.
 _REWORDED = 0.6
+# How alike a sentence of the method and one of the notes must be for the notes to hold it: nothing shows the two side by side.
+_IN_NOTES = 0.75
 
 
-def _pairs(ours: list[str], theirs: list[str]) -> list[tuple[int, int]]:
+def _pairs(ours: list[str], theirs: list[str], alike: float) -> list[tuple[int, int]]:
     """The reworded sentences: the closest pairs, each used once."""
     close = []
     for i, a in enumerate(ours):
@@ -585,7 +588,7 @@ def _pairs(ours: list[str], theirs: list[str]) -> list[tuple[int, int]]:
         matcher.set_seq2(_tokens(a))
         for j, b in enumerate(theirs):
             matcher.set_seq1(_tokens(b))
-            if matcher.quick_ratio() >= _REWORDED and (ratio := matcher.ratio()) >= _REWORDED:
+            if matcher.quick_ratio() >= alike and (ratio := matcher.ratio()) >= alike:
                 close.append((-ratio, abs(i - j), i, j))
     pairs, used_i, used_j = [], set(), set()
     for _, _, i, j in sorted(close):
@@ -618,7 +621,7 @@ def _compare_steps(recipe: Content, method: list[str], source: Source) -> list[F
         return [Flag("unchecked_method", None, None)] if theirs else []
     ours_in, theirs_in = ([" ".join(_tokens(sentence)) for sentence in side] for side in (ours, theirs))
     open_ours, open_theirs = _unmatched(ours_in, theirs_in), _unmatched(theirs_in, ours_in)
-    pairs = _pairs([ours[i] for i in open_ours], [theirs[j] for j in open_theirs])
+    pairs = _pairs([ours[i] for i in open_ours], [theirs[j] for j in open_theirs], _REWORDED)
     reworded = {open_ours[i]: open_theirs[j] for i, j in pairs}
     flags = [(i, Flag("changed_step", ours[i], theirs[j], " ".join(_tokens(theirs[j])))) for i, j in reworded.items()]
 
@@ -628,7 +631,7 @@ def _compare_steps(recipe: Content, method: list[str], source: Source) -> list[F
     kept = _sentences([recipe.notes, *(line.note for line in recipe.lines)])
     kept_text = " ".join(" ".join(_tokens(s)) for s in kept)
     unmatched = [i for i in open_ours if i not in reworded and i < end and not _in_order(" ".join(_tokens(ours[i])), kept_text)]
-    in_notes = {i for i, _ in _pairs([ours[i] for i in unmatched], kept)}
+    in_notes = {i for i, _ in _pairs([ours[i] for i in unmatched], kept, _IN_NOTES)}
     flags += [(i, Flag("missing_step", ours[i], None)) for n, i in enumerate(unmatched) if n not in in_notes]
     flags += [
         (len(ours), Flag("extra_step", None, theirs[j], " ".join(_tokens(theirs[j])))) for j in open_theirs if j not in reworded.values()

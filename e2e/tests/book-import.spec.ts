@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 
 import { COOK, expectLoaded, signIn, test } from './helpers'
 
-// `make e2e` imports e2e/book.py's two-recipe EPUB from the command line, twice, before the tests run.
+// `make e2e` imports e2e/book.py's three-recipe EPUB from the command line, twice, before the tests run.
 test('recipes imported from a cookbook have its page and photo, and show what they were read from', async ({ page }) => {
   await page.goto('/')
   await signIn(page, COOK)
@@ -20,7 +20,7 @@ test('recipes imported from a cookbook have its page and photo, and show what th
 
   await page.getByRole('link', { name: 'View original' }).click()
   await expect(page.getByText('From book.epub.')).toBeVisible()
-  await expect(page.getByText('4 minutes: stir.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Source' }).getByText('4 minutes: stir.')).toBeVisible()
   const html = page.waitForEvent('popup')
   await page.getByRole('link', { name: "The recipe's HTML" }).click()
   await expect((await html).getByText('<p>Book Stew</p>')).toBeVisible()

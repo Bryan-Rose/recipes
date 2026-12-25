@@ -288,7 +288,7 @@ it or its flags changed since the user's page was loaded.
 - **THEN** the mark is refused and the page shows the recipe as it is now
 
 #### Scenario: Another flag in the meantime
-- **GIVEN** the user has a flagged recipe's original open
+- **GIVEN** the user has the original of a flagged recipe without a kept draft open
 - **WHEN** someone removes an alias, which adds a flag, and the user then marks the recipe "Checked"
 - **THEN** the mark is refused and the page shows the new flag
 

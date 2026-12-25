@@ -13,6 +13,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.app-header__inner > .row {
+  flex-wrap: wrap;
 }
 
 .app-header__brand {
@@ -642,6 +647,7 @@
   white-space: pre-wrap;
   font-family: inherit;
   margin: 0;
+  padding: 1rem 1.25rem;
 }
 
 .compare-columns {

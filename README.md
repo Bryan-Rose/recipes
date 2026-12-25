@@ -203,7 +203,7 @@ it without a review, at about $0.03 a recipe. Nothing undoes a whole book, so ba
 
 ```bash
 uv run python -m scripts.import_book book.epub --user <you>                    # free: lists what it would import
-uv run python -m scripts.import_book book.epub --user <you> --run --limit 5    # then compare these with the book
+uv run python -m scripts.import_book book.epub --user <you> --run --limit 5    # then look at these in the app
 uv run python -m scripts.import_book book.epub --user <you> --run              # the rest; skips what's already saved
 ```
 
@@ -211,6 +211,10 @@ uv run python -m scripts.import_book book.epub --user <you> --run              #
   recipe's page and photo. `--skip 7,9` leaves pieces out and `--include 12` adds one it took for something else.
 - **Photos one recipe off?** In some books a photo comes before its recipe instead of after: add `--photos before`.
 - **If it stops** or some recipes fail, run it again; only those are read, and paid for, again.
+- **Look at what it flagged.** Each saved recipe's amounts, units and steps are compared with the book's text, without
+  Claude and for free, and the summary lists every difference. The app's Check recipes page lists them too: open a recipe
+  there to see the book's text beside it, correct it, or mark it as checked. Ingredient names, servings, times and text
+  that was lost when the book was split aren't compared, so still look over the first five yourself.
 - **Clean up before the next book.** Names that matched nothing were added. Limit the Duplicates page to this cookbook to
   merge the ones that mean the same.
 

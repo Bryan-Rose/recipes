@@ -16,7 +16,7 @@
 
 ## 3. The API
 
-- [x] 3.1 Add the mark's content and flags, the fingerprint, `GET /recipes/{id}/audit`, and `PUT` and `DELETE /recipes/{id}/checked`, behind the login; verify with backend tests: marking, taking back, 409 on changed content, on a flag added since by a removed alias and on a recipe without flags, and that an edit, a reorder and a unit merge end the mark, as do removing the alias a line was recognized by and deleting the note that explained a rounded amount, while an ingredient merge doesn't
+- [x] 3.1 Add the mark's content and flags, the fingerprint, `GET /recipes/{id}/audit`, and `PUT` and `DELETE /recipes/{id}/checked`, behind the login; verify with backend tests: marking, taking back, 409 on changed content, on a flag added since by a removed alias (without a kept draft, which would still recognize the line) and on a recipe without flags, and that an edit, a reorder and a unit merge end the mark, as do removing the alias a line was recognized by (again without a kept draft) and deleting the note that explained a rounded amount, while an ingredient merge doesn't
 - [x] 3.2 Add `GET /audit/` with its cookbook filter and counts, and return the text read from a web page with `GET /imports/{id}`; verify with backend tests for each flagged list scenario
 - [x] 3.3 Time `GET /audit/` with 4,000 synthetic recipes and with one cookbook of 100; verify they are under 30 s and 3 s, with both numbers in the PR body
 - [x] 3.4 Run `npm run gen:api` and commit `schema.d.ts`; verify `make check` passes
@@ -25,17 +25,17 @@
 
 - [x] 4.1 Show the source beside the recipe on the original page, stacked on a narrow screen, with the result, the flags, when each arose and the "Checked" button; verify with Vitest for a flagged, a clean, a photo and a never-saved import, and for a refused mark
 - [x] 4.2 Add the "Check recipes" page at `/audit` with the cookbook filter and counts, and its navigation link; verify with Vitest (one cookbook, nothing flagged, a marked recipe leaves the list)
-- [ ] 4.3 Look at both pages in the browser at desktop and phone width; verify that long source lines wrap and nothing scrolls sideways
+- [x] 4.3 Look at both pages in the browser at desktop and phone width; verify that long source lines wrap and nothing scrolls sideways
 
 ## 5. The book import
 
 - [x] 5.1 Check each saved recipe in `scripts/import_book.py` and list the flags in the summary, also when the run stops; verify with pytest for each scenario of the `cookbook-import` spec
-- [ ] 5.2 Describe the check in `README.md`'s section on importing a cookbook and in `AGENTS.md`'s project state; verify that no text still says to compare a book's recipes only by hand (`grep`)
+- [x] 5.2 Describe the check in `README.md`'s section on importing a cookbook and in `AGENTS.md`'s project state; verify that no text still says to compare a book's recipes only by hand (`grep`)
 
 ## 6. End to end
 
-- [ ] 6.1 Add an e2e journey: a book recipe with one wrong amount from the mock API shows in the flagged list for its cookbook, its original shows both sides and the flag, and marking it takes it off the list; verify `make e2e` passes
-- [ ] 6.2 Run `make check-full`; verify it passes
+- [x] 6.1 Add an e2e journey: a book recipe with one wrong amount from the mock API shows in the flagged list for its cookbook, its original shows both sides and the flag, and marking it takes it off the list; verify `make e2e` passes
+- [x] 6.2 Run `make check-full`; verify it passes
 
 ## 7. The trial (about $3, only after the maintainer agrees to the cost)
 

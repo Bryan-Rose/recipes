@@ -6,8 +6,9 @@ Run from the backend/ directory; it uses backend/.env. Without --run it only pri
     uv run python -m scripts.import_book book.epub --user alice --run --limit 5   # the first 5 left; costs money
     uv run python -m scripts.import_book book.epub --user alice --run             # the rest
 
-Running a book again skips the recipes already saved. Nobody reviews what is saved, so compare the first few with the
-book, and back up the database first: there is no way to undo a whole book.
+Running a book again skips the recipes already saved. Each recipe is compared with the book's text and the summary lists
+the differences (services/audit.py), but nobody reviews what is saved, so look over the first few, and back up the database
+first: there is no way to undo a whole book.
 """
 
 import argparse

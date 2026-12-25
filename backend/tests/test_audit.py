@@ -154,6 +154,13 @@ def test_another_amount_or_unit_is_flagged(source: str, recipe: Line):
     assert check_line(source, recipe) == [("amount", source, str(recipe))]
 
 
+def test_amounts_swapped_between_similar_names():
+    text = "Dish\n1 tablespoon fish sauce\n2 teaspoons soy sauce\nCook it all in a big pot."
+    lines = [line("2", "teaspoon", "fish sauce"), line("1", "tablespoon", "soy sauce")]
+    flags = check(text, content(lines, ["Cook it all in a big pot."], title="Dish"))
+    assert [flag[:2] for flag in flags] == [("amount", "1 tablespoon fish sauce"), ("amount", "2 teaspoons soy sauce")]
+
+
 def test_a_flag_shows_the_source_line_and_the_amount():
     assert check_line("1¾ pounds potatoes", line("2 1/2", "pound", "potato")) == [("amount", "1¾ pounds potatoes", "2 1/2 pound potato")]
 
@@ -318,6 +325,12 @@ def test_story_and_tips():
     text = f"{SOUP}\nMake It Ahead\n{tip}"
     assert check(text, content(notes=f"Serves 4. {tip}")) == []
     assert check(text, content()) == [("missing_step", tip, None)]
+
+
+def test_a_note_that_only_resembles_a_step_does_not_cover_it():
+    text = "Dish\n1 cup rice\nCook the rice slowly.\nCool and serve at room temperature."
+    recipe = content([line("1", "cup", "rice")], ["Cook the rice slowly."], "Serve at room temperature with drinks.", "Dish")
+    assert check(text, recipe) == [("missing_step", "Cool and serve at room temperature.", None)]
 
 
 @pytest.mark.parametrize("step", ["Freshly ground black pepper.", "3. Serve warm", "15 minutes before serving, stir the sauce"])

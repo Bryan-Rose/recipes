@@ -2,6 +2,8 @@
 
 It "parses" the pasted recipe by line: name, measurement, ingredient, then one
 step per remaining line. So a test controls every name and can keep them unique.
+A second line such as "2 cups flour" gives the measurement and ingredient by itself, but the amount is always 1 1/2: a
+reading mistake for the check to find.
 Lines starting "@author ", "@group " or "@note " are taken out first and
 fill those fields (the group and note go on the ingredient line).
 Photos can't be read that way, so they give a fixed recipe with one step per photo.
@@ -53,7 +55,11 @@ class Handler(BaseHTTPRequestHandler):
         else:
             lines = re.search(r"<recipe>\n(.*)\n</recipe>", prompt, re.S).group(1).splitlines()
             fields = {key: [line.split(" ", 1)[1] for line in lines if line.startswith(f"@{key} ")] for key in TAGGED}
-            name, measurement, ingredient, *steps = [line for line in lines if not line.startswith("@")]
+            name, *rest = [line for line in lines if not line.startswith("@")]
+            if amount := re.fullmatch(r"\d+ (\S+) (.+)", rest[0]):
+                measurement, ingredient, steps = amount[1], amount[2], rest[1:]
+            else:
+                measurement, ingredient, *steps = rest
         draft = {
             "name": name,
             "servings": 2,
