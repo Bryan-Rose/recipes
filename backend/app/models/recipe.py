@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Table, Text, text
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, Integer, String, Table, Text, text
 from sqlalchemy.ext.orderinglist import ordering_list
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -48,6 +48,8 @@ class Recipe(Base):
     source_url: Mapped[str | None] = mapped_column(String, nullable=True)
     # Generated name of the image files (services/images.py); never a client-supplied filename.
     image: Mapped[str | None] = mapped_column(String, nullable=True)
+    # What the recipe and its flags were when someone marked it "Checked" (services/audit.py); it stops counting once they change.
+    checked: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     created_user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)

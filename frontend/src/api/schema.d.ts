@@ -958,6 +958,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Flagged
+         * @description Compares every recipe, or one cookbook's, with what it was imported from. Works with import switched off.
+         */
+        get: operations["list_flagged_audit__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipes/{recipe_id}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Audit */
+        get: operations["get_audit_recipes__recipe_id__audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipes/{recipe_id}/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Checked
+         * @description Takes a flagged recipe off the list, until it changes or gets another flag.
+         */
+        put: operations["mark_checked_recipes__recipe_id__checked_put"];
+        post?: never;
+        /** Unmark Checked */
+        delete: operations["unmark_checked_recipes__recipe_id__checked_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shopping-list": {
         parameters: {
             query?: never;
@@ -1302,6 +1360,45 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * AuditOverview
+         * @description The recipes that have flags and aren't marked as checked, and how many the rest are.
+         */
+        AuditOverview: {
+            /** Flagged */
+            flagged: components["schemas"]["FlaggedRecipe"][];
+            /** Clean */
+            clean: number;
+            /** Checked */
+            checked: number;
+            /** Not Checkable */
+            not_checkable: number;
+        };
+        /** AuditRead */
+        AuditRead: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "clean" | "flagged" | "not_checkable";
+            /**
+             * Reason
+             * @description Why the recipe is not checkable.
+             */
+            reason: ("typed" | "no_original" | "photos" | "missing_file" | "cut_off" | "no_ingredients") | null;
+            /** Flags */
+            flags: components["schemas"]["FlagRead"][];
+            /**
+             * Checked
+             * @description Marked as checked, and unchanged since.
+             */
+            checked: boolean;
+            /**
+             * Fingerprint
+             * @description Send as CheckedWrite.fingerprint to mark exactly what this shows.
+             */
+            fingerprint: string;
+        };
         /** AuthConfig */
         AuthConfig: {
             /** Password Login */
@@ -1354,6 +1451,11 @@ export interface components {
             recipe_count: number;
             /** Cookbook Count */
             cookbook_count: number;
+        };
+        /** CheckedWrite */
+        CheckedWrite: {
+            /** Fingerprint */
+            fingerprint: string;
         };
         /** CookbookCreate */
         CookbookCreate: {
@@ -1449,6 +1551,46 @@ export interface components {
             /** Recipe Count */
             recipe_count: number;
         };
+        /**
+         * FlagRead
+         * @description One difference between a recipe and its source.
+         */
+        FlagRead: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "amount" | "range" | "rounded" | "missing_line" | "extra_line" | "unchecked_line" | "missing_step" | "changed_step" | "extra_step" | "unchecked_method";
+            /**
+             * Source
+             * @description The source's line or sentence; None when only the recipe has it.
+             */
+            source: string | null;
+            /**
+             * Recipe
+             * @description The recipe's line or sentence; None when only the source has it.
+             */
+            recipe: string | null;
+            /**
+             * Origin
+             * @description Whether Claude's draft already had it, or it came later; unknown without a kept draft.
+             * @enum {string}
+             */
+            origin: "draft" | "later" | "unknown";
+        };
+        /** FlaggedRecipe */
+        FlaggedRecipe: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Cookbook */
+            cookbook: string | null;
+            /** Import Id */
+            import_id: number;
+            /** Flag Count */
+            flag_count: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1511,7 +1653,7 @@ export interface components {
             book_file: string | null;
             /**
              * Text
-             * @description Text import: what was pasted; cookbook import: the recipe's text. None if its file is missing. The rest is served as files.
+             * @description What Claude read: the pasted text, a cookbook recipe's text or what was taken from a web page. None for photos or if its file is missing. The rest is served as files.
              */
             text: string | null;
         };
@@ -4543,6 +4685,132 @@ export interface operations {
                 content: {
                     "image/jpeg": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_flagged_audit__get: {
+        parameters: {
+            query?: {
+                cookbook_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_audit_recipes__recipe_id__audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_checked_recipes__recipe_id__checked_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckedWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_checked_recipes__recipe_id__checked_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

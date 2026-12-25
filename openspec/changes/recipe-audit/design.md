@@ -57,7 +57,7 @@ too, with the same value, was "in Claude's draft"; any other came later. Changes
   unknown (decision 6).
 
 `page_text` cuts what it returns at `MAX_TEXT`. JSON that was cut no longer parses, and cut text may have lost anything, so a
-source of that length makes the recipe not checkable. `page_text` stays as it is, since it must return what Claude read.
+source of exactly that length counts as cut and makes the recipe not checkable. One that happens to end there is too. `page_text` stays as it is, since it must return what Claude read.
 
 `epub.py` already knows how an ingredient line starts; that pattern is shared, not copied.
 
@@ -68,7 +68,7 @@ source of that length makes the recipe not checkable. `page_text` stays as it is
 - A line is a method line when a recipe step matches it, when it starts with a step number ("3. Serve warm"), or when it
   ends in ".", "!" or "?" and no recipe ingredient line matches it. A dropped "Freshly ground black pepper." with a full stop
   is therefore flagged as a missing step. A line that starts with a time and goes on ("15 minutes before serving, stir the
-  sauce") is one too, although it starts with a number.
+  sauce") is one too, although it starts with a number. A time is a number or range with seconds, minutes or hours.
 - A block starts at a line that starts as an ingredient line does and runs to the next method line. Every line in it is a
   block line, with or without an amount, unless it is a heading (a group's name, or ends with a colon, or is in capitals) or
   about yield or time. So in "1 teaspoon kosher salt", "Freshly ground black pepper", "2 teaspoons cumin seeds", all three
@@ -76,7 +76,8 @@ source of that length makes the recipe not checkable. `page_text` stays as it is
 - An ingredient without an amount can come first, so the block also takes the lines directly above it, up to a title
   (the text's first line, or the recipe's or draft's name), a heading, a yield or time line, or a sentence of six words or
   more. That is where the story ends.
-- Everything after the first block that isn't in a block, a heading, or about yield or time is the method (decision 6).
+- Everything after the first block that isn't in a block, a heading, or about yield or time is the method (decision 6). A
+  line in title case without a full stop ("Swap It Out") counts as a heading there: books put one above each tip.
 
 **Matching.** A source line is parsed into its amounts with units and the remaining words: fraction signs, "1 1/2",
 decimals, number words, ranges, "plus" and an equivalent in brackets. Then:
@@ -88,6 +89,13 @@ decimals, number words, ranges, "plus" and an equivalent in brackets. Then:
    source line matched by its words, only the name changed since, and nothing is flagged. If not, it is "couldn't check".
 3. What is still left is missing or extra. A block line that starts as an ingredient line does is "missing". One that
    doesn't, such as a dropped "Freshly ground black pepper", is "couldn't check", since code can't tell it from a stray line.
+
+A line that divides its own amount ("3 garlic cloves: 1 grated, 2 sliced") may be one line with the whole amount or one line
+for each share, when the shares add up to it.
+
+**Swapped amounts.** Two lines that each have a right amount can still have each other's, between the parts of one source line
+("1 grated, 2 sliced") or between lines with similar names ("2 eggs", "3 egg yolks"). Of each such pair, the words that only
+one of the two amounts has in the source decide: when the recipe's lines fit better the other way round, both are flagged.
 
 **Units.** Standard units (cup, tablespoon, teaspoon, ounce, pound, gram and the like) and their abbreviations are a fixed
 table in `audit.py`, with "T" and "t" told apart. Other units ("clove", "sprig") are compared by `name_key`, so only a
@@ -145,7 +153,8 @@ doesn't hold.
 
 The original page gets two columns, stacked on a narrow screen, with the flags as a list above them. The list is a page of
 its own, "Check recipes" at `/audit`, linked in the navigation. Its query is `manual`, like the Duplicates page's, since it
-may take seconds; marking a recipe there or on the original page edits the cached list.
+may take seconds; coming back to it shows the last list while it compares again, and marking a recipe, which is done on
+the original page where its flags are, edits the cached list.
 
 The router is added with `dependencies=signed_in`, like the others.
 
@@ -166,7 +175,7 @@ Saving first keeps one path for all recipes, and a false alarm then doesn't leav
   "Checked" mark stays as well, for the same reason: after a merge or rename the two can't be told apart without an edit
   history, which is out of scope.
 - [Checking 3,900 recipes takes long] → Measured in the tasks, with one cookbook under 3 seconds and all under 30 as the
-  target. If it is slower, cache the results.
+  target. Measured: 0.5 and 20 seconds. If it gets slower, cache the results.
 - [`page_text` changes later] → Old pages are then read with the new rules, which may not be the text Claude saw. The stored
   HTML makes that visible, and it affects only web pages.
 

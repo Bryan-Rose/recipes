@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { imageUrl, useDeleteRecipe, useRecipe } from '../api/recipes'
@@ -6,8 +6,8 @@ import { describeError } from '../api/errors'
 import { usePutShoppingRecipe, useShoppingList } from '../api/shopping'
 import { formatCost } from '../components/cost'
 import { ErrorState, Loading } from '../components/Feedback'
-import { formatIngredient } from '../components/ingredient'
 import { formatMinutes } from '../components/minutes'
+import { IngredientSection, MethodSection } from '../components/RecipeBody'
 
 export function RecipeDetail() {
   const { recipeId } = useParams()
@@ -143,26 +143,7 @@ export function RecipeDetail() {
 
       <div className="detail-columns">
         <div className="stack">
-          <section>
-            <h2 className="section-heading">Ingredients</h2>
-            {recipe.recipe_ingredients.length === 0 ? (
-              <p className="empty-hint">None listed.</p>
-            ) : (
-              runsOf(recipe.recipe_ingredients).map((run) => (
-                <Fragment key={run[0].id}>
-                  {run[0].group && <h3 className="ingredient-group">{run[0].group}</h3>}
-                  <ul className="ingredient-list" aria-label={run[0].group ?? undefined}>
-                    {run.map((item) => (
-                      <li key={item.id}>
-                        {formatIngredient(item, recipe.servings ?? null, servings)}
-                        {item.note && <span className="ingredient-note"> ({item.note})</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </Fragment>
-              ))
-            )}
-          </section>
+          <IngredientSection recipe={recipe} servings={servings} />
 
           {recipe.requirements.length > 0 && (
             <section>
@@ -176,20 +157,7 @@ export function RecipeDetail() {
           )}
         </div>
 
-        <section>
-          <h2 className="section-heading">Method</h2>
-          {recipe.steps.length === 0 ? (
-            <p className="empty-hint">No steps yet.</p>
-          ) : (
-            <ol className="step-list">
-              {recipe.steps.map((step) => (
-                <li key={step.id}>
-                  <span>{step.text}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+        <MethodSection steps={recipe.steps} />
       </div>
     </>
   )
@@ -228,15 +196,4 @@ function ServingsScaler({
       </div>
     </div>
   )
-}
-
-/** Consecutive lines with the same group, in order: a heading shows wherever the group changes. */
-function runsOf<T extends { group: string | null }>(lines: T[]): T[][] {
-  const runs: T[][] = []
-  for (const line of lines) {
-    const last = runs.at(-1)
-    if (last && last[0].group === line.group) last.push(line)
-    else runs.push([line])
-  }
-  return runs
 }

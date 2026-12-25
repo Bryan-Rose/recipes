@@ -26,7 +26,8 @@ MAX_CAPTION_CHARS = 150
 # A photo with less text than this before it opens its recipe (a title, a yield, the start of the headnote).
 MAX_OPENING_CHARS = 400
 
-_INGREDIENT_LINE = re.compile(
+# How an ingredient line starts; services/audit.py reads sources with it too.
+INGREDIENT_LINE = re.compile(
     r"^(about |a |heaping |scant )?(\d|[¼½¾⅓⅔⅛⅜⅝⅞]|one |two |three |four |pinch |salt|kosher salt|juice of|zest of)", re.IGNORECASE
 )
 
@@ -60,7 +61,7 @@ class Piece:
 
     @property
     def is_recipe(self) -> bool:
-        amounts = sum(bool(_INGREDIENT_LINE.match(line)) for line in self.text.split("\n"))
+        amounts = sum(bool(INGREDIENT_LINE.match(line)) for line in self.text.split("\n"))
         return amounts >= 4 and len(self.text) <= MAX_RECIPE_CHARS
 
 

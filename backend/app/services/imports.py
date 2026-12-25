@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import Author, Ingredient, Measurement, Preparation, RecipeImportRecord, User
 from app.schemas.imports import ImportOutcome, ImportSource, ImportUsage, MatchedIngredient, RecipeDraft
+from app.services import fetch
 from app.services.matching import match
 
 SYSTEM = """You turn a recipe into structured data for a recipe app. Copy the recipe; don't improve or invent anything.
@@ -186,6 +187,18 @@ def original_path(directory: Path, row: RecipeImportRecord, part: int) -> Path:
     return directory / f"{row.original}-{part}{suffixes[min(part, len(suffixes) - 1)]}"
 
 
+def source_text(directory: Path, row: RecipeImportRecord) -> str | None:
+    """The text Claude read; None for photos and for an original that wasn't kept or is gone."""
+    if row.source == "photos" or not row.original_parts:
+        return None
+    path = original_path(directory, row, 0)
+    # Written as UTF-8 by record(); a file gone missing (a partial restore) is no text, not a 500.
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    return fetch.page_text(text) if row.source == "url" else text
+
+
 class BookPiece(NamedTuple):
     """The piece of an EPUB an import read; the names are the record's columns."""
 
@@ -202,6 +215,7 @@ def record(
     usage: ImportUsage,
     outcome: ImportOutcome,
     original: list[bytes],
+    draft: RecipeDraft | None,
     page_url: str | None = None,
     book: BookPiece | None = None,
 ) -> RecipeImportRecord:
@@ -212,6 +226,7 @@ def record(
         outcome=outcome,
         original=secrets.token_hex(16),
         original_parts=len(original),
+        draft=draft.model_dump() if draft else None,
         page_url=page_url,
         **usage.model_dump(),
         **(book._asdict() if book else {}),

@@ -82,7 +82,7 @@ def _run(
         "draft returned" if draft else "cut off" if too_long else "no draft",
     )
     outcome = "draft" if draft else "cut_off" if too_long else "no_draft"
-    row = imports_service.record(db, settings.imports_dir, user, source, usage, outcome, original, page_url)
+    row = imports_service.record(db, settings.imports_dir, user, source, usage, outcome, original, draft, page_url)
     if too_long:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="That's too long to read in one go; try sending less of it"
@@ -101,11 +101,7 @@ def list_imports(db: Session = Depends(get_db)):
 @router.get("/{import_id}", response_model=ImportDetail)
 def get_import(import_id: IdPath, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
     row = _get_or_404(db, import_id)
-    text = None
-    if row.source in ("text", "cookbook") and row.original_parts:
-        path = imports_service.original_path(settings.imports_dir, row, 0)
-        # Written as UTF-8 by record(); a file gone missing (a partial restore) shows as no text, not a 500.
-        text = path.read_text(encoding="utf-8") if path.is_file() else None
+    text = imports_service.source_text(settings.imports_dir, row)
     return ImportDetail.model_validate({**ImportRead.model_validate(row).model_dump(), "text": text})
 
 

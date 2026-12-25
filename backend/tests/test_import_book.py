@@ -312,6 +312,44 @@ def test_a_bad_recipe_is_reported_and_the_rest_imported(
     ]
 
 
+## The check
+
+
+# What recipe_html("Soup") says.
+ITEMS = [
+    {**draft("")["ingredients"][0], "amount_numerator": n, "amount_denominator": 1, "ingredient": f"item {n}", "preparation": None}
+    for n in range(1, 5)
+]
+
+
+def matching(title: str, *changed: dict) -> dict:
+    return draft(title, ingredients=[*ITEMS[: 4 - len(changed)], *changed], steps=["Cook it."])
+
+
+def test_lists_the_recipes_it_flagged(api, book, client: TestClient, capsys):
+    api.replies = {title: matching(title) for title in RECIPES}
+    api.replies["Stew"] = matching("Stew", {**ITEMS[3], "amount_numerator": 5})
+    run(api, book, "--run")
+    out = capsys.readouterr().out
+    assert "3 saved" in out and names(client) == list(RECIPES)
+    assert "Checked against the book: 1 flagged, 0 couldn't be checked" in out
+    assert "  3 Stew\n    another amount: book: 4 cups item 4 | saved: 5 cup item 4\n" in out
+
+
+def test_nothing_to_flag(api, book, capsys):
+    api.replies = {title: matching(title) for title in RECIPES}
+    run(api, book, "--run")
+    assert "Checked against the book: 0 flagged, 0 couldn't be checked\nCost" in capsys.readouterr().out
+
+
+def test_a_stopped_run_lists_them_too(api, book, capsys):
+    api.replies = {"Soup": matching("Soup", ITEMS[3], {**ITEMS[0], "ingredient": "sugar"}), "Stew": 400}
+    with pytest.raises(SystemExit):
+        run(api, book, "--run")
+    out = capsys.readouterr().out
+    assert "1 flagged" in out and "  2 Soup\n    " in out
+
+
 def test_a_model_without_a_price(api, book, capsys):
     api.replies["Soup"] = message(json.dumps(draft("Soup")), model="claude-next")
     run(api, book, "--run")
@@ -326,6 +364,7 @@ def test_serves_the_text_and_the_html_as_text(api, book, client: TestClient, imp
     row = db_session.scalars(select(RecipeImportRecord)).one()
     assert (row.book_piece, len(row.book_sha256 or "")) == ("toc-2", 64)
     assert db_session.scalars(select(Recipe.id)).one() == row.recipe_id
+    assert row.draft == draft("Soup")
     text, html = (client.get(f"/imports/{row.id}/original/{part}") for part in (0, 1))
     assert text.text.startswith("Soup\n1 cups item 1") and "<h1>Soup</h1>" in html.text
     assert text.headers["content-type"] == html.headers["content-type"] == "text/plain; charset=utf-8"

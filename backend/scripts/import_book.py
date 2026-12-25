@@ -6,8 +6,9 @@ Run from the backend/ directory; it uses backend/.env. Without --run it only pri
     uv run python -m scripts.import_book book.epub --user alice --run --limit 5   # the first 5 left; costs money
     uv run python -m scripts.import_book book.epub --user alice --run             # the rest
 
-Running a book again skips the recipes already saved. Nobody reviews what is saved, so compare the first few with the
-book, and back up the database first: there is no way to undo a whole book.
+Running a book again skips the recipes already saved. Each recipe is compared with the book's text and the summary lists
+the differences (services/audit.py), but nobody reviews what is saved, so look over the first few, and back up the database
+first: there is no way to undo a whole book.
 """
 
 import argparse
@@ -26,9 +27,10 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.database import SessionLocal
 from app.models import Author, Cookbook, Ingredient, Measurement, Preparation, Recipe, RecipeImportRecord, User
+from app.schemas.audit import FlagKind
 from app.schemas.imports import RecipeDraft
 from app.schemas.recipes import ImageUpload, RecipeCreate
-from app.services import cookbooks, epub, images, imports, recipes
+from app.services import audit, cookbooks, epub, images, imports, recipes
 from app.services.matching import match
 
 
@@ -83,6 +85,26 @@ def match_or_add[M: (Ingredient, Measurement, Preparation, Author)](db: Session,
         db.flush()
         added[model.__tablename__] += 1
     return row.id
+
+
+# What a flag means, for the summary; the original page says it in its own words (frontend/src/components/AuditPanel.tsx).
+FLAG_TEXT: dict[FlagKind, str] = {
+    "amount": "another amount",
+    "range": "a range without its note",
+    "rounded": "rounded without a note",
+    "missing_line": "missing ingredient",
+    "extra_line": "ingredient not in the book",
+    "unchecked_line": "couldn't check",
+    "missing_step": "missing step",
+    "changed_step": "reworded step",
+    "extra_step": "step not in the book",
+    "unchecked_method": "couldn't check the steps",
+}
+
+
+def describe(flag: audit.Flag) -> str:
+    sides = [f"book: {flag.source}" if flag.source else "", f"saved: {flag.recipe}" if flag.recipe else ""]
+    return ": ".join((FLAG_TEXT[flag.kind], " | ".join(side for side in sides if side))).removesuffix(": ")
 
 
 def picture(book: epub.Book, path: str | None) -> ImageUpload | None:
@@ -232,6 +254,8 @@ def run(
 ) -> None:
     count, cost, unpriced, added = 0, 0.0, 0, Counter()
     failed: list[str] = []
+    flagged: dict[str, list[str]] = {}
+    unchecked = 0
     stopped = None
     print()
     for done, piece in enumerate(todo, 1):
@@ -248,7 +272,7 @@ def run(
         cost, unpriced = cost + (usage.cost_usd or 0), unpriced + (usage.cost_usd is None)
         source = imports.BookPiece(file_name, book.sha256, f"{layout}-{piece.number}")
         original = [piece.text.encode(), piece.html.encode()]
-        row = imports.record(db, settings.imports_dir, user, "cookbook", usage, outcome, original, book=source)
+        row = imports.record(db, settings.imports_dir, user, "cookbook", usage, outcome, original, draft, book=source)
         try:
             if draft is None:
                 raise NotSavedError("too long to read in one go" if outcome == "cut_off" else "Claude couldn't read a recipe from it")
@@ -259,6 +283,11 @@ def run(
             continue
         count, added = count + 1, added + new
         print(f"{done}/{len(todo)} {recipe.name}")
+        if saved := audit.get_recipe(db, recipe.id):
+            result = audit.audit(saved, settings.imports_dir)
+            unchecked += result.status == "not_checkable"
+            if result.flags:
+                flagged[name] = [describe(flag) for flag in result.flags]
         if target.cookbook_id is None and recipe.cookbook:
             target = target._replace(cookbook_id=recipe.cookbook_id)
             if cover := picture(book, book.cover):
@@ -267,6 +296,11 @@ def run(
     print(f"\n{count} saved, {skipped} skipped (already saved), {len(failed)} failed")
     for reason in failed:
         print(f"  {reason}")
+    print(f"Checked against the book: {len(flagged)} flagged, {unchecked} couldn't be checked")
+    for name, flags in flagged.items():
+        print(f"  {name}")
+        for flag in flags:
+            print(f"    {flag}")
     print(f"Cost: ${cost:.2f}" + (f", and {unpriced} reads of a model with no known price" if unpriced else ""))
     print(
         "New names: " + ", ".join(f"{added[model.__tablename__]} {model.__tablename__}" for model in (Ingredient, Measurement, Preparation))
