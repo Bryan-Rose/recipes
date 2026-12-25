@@ -22,6 +22,11 @@ export function ImportOriginal() {
       </p>
       <div className="page-header">
         <h1>Original import</h1>
+        {row.recipe && (
+          <Link to={`/recipes/${row.recipe.id}/edit`} state={{ importId: row.id }} className="button">
+            Edit recipe
+          </Link>
+        )}
       </div>
       <p className="muted">
         {SOURCE[row.source]}, {new Date(row.created_at).toLocaleString()}:{' '}

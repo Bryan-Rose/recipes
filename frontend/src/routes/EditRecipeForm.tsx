@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 
 import {
   imageUrl,
@@ -38,6 +38,9 @@ import { useLeaveGuard, useWarnOnUnload } from '../components/useLeaveGuard'
  */
 export function EditRecipeForm({ recipe }: { recipe: Recipe }) {
   const navigate = useNavigate()
+  // Set by the check page (ImportOriginal), to go back there with the fixes.
+  const importId: number | undefined = useLocation().state?.importId
+  const back = importId === undefined ? `/recipes/${recipe.id}` : `/imports/${importId}`
 
   const updateRecipe = useUpdateRecipe(recipe.id)
 
@@ -73,7 +76,7 @@ export function EditRecipeForm({ recipe }: { recipe: Recipe }) {
   return (
     <>
       <p style={{ marginTop: 0 }}>
-        <Link to={`/recipes/${recipe.id}`}>← Back to {recipe.name}</Link>
+        <Link to={back}>← Back to {importId === undefined ? recipe.name : 'the original import'}</Link>
       </p>
 
       <div className="page-header">
@@ -81,7 +84,8 @@ export function EditRecipeForm({ recipe }: { recipe: Recipe }) {
         <button
           type="button"
           className="primary"
-          onClick={() => void navigate(`/recipes/${recipe.id}`)}
+          // Back, not a new entry: the browser's Back then still leads from the check page to the filtered list.
+          onClick={() => void (importId === undefined ? navigate(back) : navigate(-1))}
         >
           Done
         </button>
