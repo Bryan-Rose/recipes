@@ -60,20 +60,28 @@ too, with the same value, was "in Claude's draft"; any other came later. Changes
 
 ### 5. Matching ingredient lines
 
-A source line is parsed into its amounts with units and the remaining words: fraction signs, "1 1/2", decimals, number
-words, ranges, "plus" and an equivalent in brackets. Then:
+**Ingredient blocks.** Each source line is first given one role, so that no line has two and none is skipped silently:
+
+- A line that a recipe step matches, or that ends in ".", "!" or "?" and that no recipe ingredient line matches, is a method
+  line.
+- A block starts at a line that starts as an ingredient line does and runs to the next method line. Every line in it is an
+  ingredient line, with or without an amount, unless it is a heading (a group's name, ends with a colon, in capitals) or
+  about yield or time. So in "1 teaspoon kosher salt", "Freshly ground black pepper", "2 teaspoons cumin seeds", all three
+  are. A source with sub-recipes has several blocks.
+- An ingredient without an amount can come first, so the block also takes the lines directly above it, up to a title,
+  heading, yield or time line, or a sentence of six words or more. That is where the story ends.
+- Everything after the first block that isn't in a block, a heading, or about yield or time is the method (decision 6).
+
+**Matching.** A source line is parsed into its amounts with units and the remaining words: fraction signs, "1 1/2",
+decimals, number words, ranges, "plus" and an equivalent in brackets. Then:
 
 1. Each recipe line goes to the source line sharing the most words with its ingredient's name, aliases, draft name,
    preparation and note. An equal amount and unit, then the nearest position, break ties. All source lines are candidates,
    so "Freshly ground pepper" is found although it has no amount.
 2. Leftover recipe lines and source lines with the same amount and unit are paired by position. If the draft's line for that
    source line matched by its words, only the name changed since, and nothing is flagged. If not, it is "couldn't check".
-3. What is still left is missing or extra. A source line counts as missing when it starts as an ingredient line does and
-   isn't part of a step. No other line from the first ingredient line on is skipped silently: it belongs to the method
-   (decision 6), is a heading (a group's name, ends with a colon, in capitals) or a line about yield or time, or it is
-   "couldn't check". So a dropped "Freshly ground black pepper" is flagged, although nothing in it looks like an amount.
-4. An ingredient without an amount can also come first. The lines directly above the first ingredient line are treated the
-   same, up to the nearest title, heading, yield or time line, or full sentence, where the story begins.
+3. What is still left is missing or extra. An ingredient line of the source that starts as one does is "missing". One that
+   doesn't, such as a dropped "Freshly ground black pepper", is "couldn't check", since code can't tell it from a stray line.
 
 **Units.** Standard units (cup, tablespoon, teaspoon, ounce, pound, gram and the like) and their abbreviations are a fixed
 table in `audit.py`, with "T" and "t" told apart. Other units ("clove", "sprig") are compared by `name_key`, so only a
@@ -91,8 +99,8 @@ Equal sentences match. The rest are paired by similarity (`difflib`): a close pa
 one is missing, and a recipe sentence without one isn't in the source. Comparing sentences rather than steps means a step
 split in two isn't a difference.
 
-The method is everything below the first ingredient line that isn't an ingredient line, heading, yield or time, so a story
-above the ingredients is ignored while a dropped first step is flagged. It ends with the text, and what the recipe's notes or
+The method is what decision 5 leaves after the first ingredient block, so a story above the ingredients is ignored while a
+dropped first step is flagged. It ends with the text, and what the recipe's notes or
 ingredient lines hold counts as covered. A web page's schema.org JSON names its steps, so there the method is exactly those.
 In a visible-text page, comments and adverts follow the method, so there it ends at the last match, with one "couldn't
 check" flag about the end.

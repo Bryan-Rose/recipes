@@ -78,7 +78,13 @@ for no line of the source.
 - **GIVEN** a source whose ingredients end in "1 teaspoon kosher salt" and "Freshly ground black pepper", and a recipe
   without pepper
 - **WHEN** the recipe is checked
-- **THEN** "Freshly ground black pepper" is flagged as missing or "couldn't check", and the recipe is not clean
+- **THEN** "Freshly ground black pepper" is flagged as "couldn't check", and the recipe is not clean
+
+#### Scenario: A dropped line after one without an amount
+- **GIVEN** a source with the ingredient lines "1 teaspoon kosher salt", "Freshly ground black pepper" and "2 teaspoons
+  cumin seeds", and a recipe without cumin
+- **WHEN** the recipe is checked
+- **THEN** "2 teaspoons cumin seeds" is flagged as a missing ingredient line, not as a missing step
 
 #### Scenario: An added line
 - **GIVEN** a recipe with a line "1 cup sugar" and a source that doesn't mention sugar
