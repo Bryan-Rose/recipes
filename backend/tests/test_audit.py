@@ -161,6 +161,45 @@ def test_amounts_swapped_between_similar_names():
     assert [flag[:2] for flag in flags] == [("amount", "1 tablespoon fish sauce"), ("amount", "2 teaspoons soy sauce")]
 
 
+@pytest.mark.parametrize(
+    ("source", "one", "two"),
+    [
+        (
+            "3 garlic cloves: 1 grated, 2 sliced",
+            line("1", "clove", "garlic", preparation="grated"),
+            line("2", "clove", "garlic", preparation="sliced"),
+        ),
+        (
+            "1/2 cup chopped basil, plus 1 tablespoon torn basil",
+            line("1/2", "cup", "basil", preparation="chopped"),
+            line("1", "tablespoon", "basil", preparation="torn"),
+        ),
+        ("3 tablespoons capers, plus 4 teaspoons caper brine", line("3", "tablespoon", "caper"), line("4", "teaspoon", "caper brine")),
+        ("2 large eggs\n3 large egg yolks", line("2", "whole", "egg", note="large"), line("3", "whole", "egg", note="large, yolks")),
+        (
+            "2 teaspoons soy sauce\n1 teaspoon fish sauce (or more soy sauce)",
+            line("2", "teaspoon", "soy sauce"),
+            line("1", "teaspoon", "fish sauce", note="or more soy sauce"),
+        ),
+    ],
+)
+def test_amounts_swapped_between_lines_that_look_alike(source: str, one: Line, two: Line):
+    text = f"Dish\n{source}\nCook it all in a big pot."
+    swapped = [one._replace(amount=two.amount, unit=two.unit), two._replace(amount=one.amount, unit=one.unit)]
+    assert check(text, content([one, two], ["Cook it all in a big pot."], title="Dish")) == []
+    flags = check(text, content(swapped, ["Cook it all in a big pot."], title="Dish"))
+    assert [flag[:2] for flag in flags] == [("amount", row) for row in source.split("\n")]
+
+
+def test_a_word_said_of_both_amounts_tells_no_swap():
+    melted = line("1/4", "cup", "butter", preparation="melted")
+    assert check_line("1/4 cup plus 2 tablespoons butter, melted", melted, line("2", "tablespoon", "butter")) == []
+    # Nor do two lines for the same ingredient that say nothing more.
+    text = "Dish\n1 teaspoon salt\n2 teaspoons salt\nCook it all in a big pot."
+    lines = [line("2", "teaspoon", "salt"), line("1", "teaspoon", "salt")]
+    assert check(text, content(lines, ["Cook it all in a big pot."], title="Dish")) == []
+
+
 def test_a_flag_shows_the_source_line_and_the_amount():
     assert check_line("1¾ pounds potatoes", line("2 1/2", "pound", "potato")) == [("amount", "1¾ pounds potatoes", "2 1/2 pound potato")]
 

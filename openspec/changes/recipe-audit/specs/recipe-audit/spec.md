@@ -208,6 +208,20 @@ SHALL flag the line otherwise.
 - **WHEN** the recipe is checked
 - **THEN** the line is flagged
 
+### Requirement: Swapped amounts of similar lines are flagged
+When two recipe lines have each other's amounts and the source's wording tells them apart, the check SHALL flag them, also
+when both amounts are in one source line.
+
+#### Scenario: One source line divides its amount
+- **GIVEN** the source line "3 garlic cloves: 1 grated, 2 sliced" and recipe lines of 2 cloves grated and 1 clove sliced
+- **WHEN** the recipe is compared
+- **THEN** the source line is flagged
+
+#### Scenario: Nothing tells the lines apart
+- **GIVEN** the source line "3/4 cup plus 2 tablespoons milk" and recipe lines of 2 tablespoons and 3/4 cup milk
+- **WHEN** the recipe is compared
+- **THEN** nothing is flagged
+
 ### Requirement: A rounded amount needs its original in the notes
 When the source's amount can't be stored exactly, the check SHALL accept the nearest amount that can be only if the
 recipe's notes give the original.

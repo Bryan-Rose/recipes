@@ -93,6 +93,10 @@ decimals, number words, ranges, "plus" and an equivalent in brackets. Then:
 A line that divides its own amount ("3 garlic cloves: 1 grated, 2 sliced") may be one line with the whole amount or one line
 for each share, when the shares add up to it.
 
+**Swapped amounts.** Two lines that each have a right amount can still have each other's, between the parts of one source line
+("1 grated, 2 sliced") or between lines with similar names ("2 eggs", "3 egg yolks"). Of each such pair, the words that only
+one of the two amounts has in the source decide: when the recipe's lines fit better the other way round, both are flagged.
+
 **Units.** Standard units (cup, tablespoon, teaspoon, ounce, pound, gram and the like) and their abbreviations are a fixed
 table in `audit.py`, with "T" and "t" told apart. Other units ("clove", "sprig") are compared by `name_key`, so only a
 plural, case or hyphen may differ. Aliases are never used for units: after "ounce" is merged into "cup", or "clove" into

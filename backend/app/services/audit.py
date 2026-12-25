@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from fractions import Fraction
 from functools import lru_cache
+from itertools import combinations, pairwise
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -151,6 +152,8 @@ class SourceLine:
     text: str
     parts: list[Quantity] = field(default_factory=list)  # more than one when the line adds them up
     shares: list[Quantity] = field(default_factory=list)  # how it divides its amount: "3 cloves: 1 grated, 2 sliced"
+    part_words: list[frozenset[str]] = field(default_factory=list)  # what the line says of each part
+    share_words: list[frozenset[str]] = field(default_factory=list)
     equivalents: list[Quantity] = field(default_factory=list)  # the same amount in another unit
     vague: bool = False  # an amount no number stands for ("a generous glug")
     stems: tuple[str, ...] = ()
@@ -180,6 +183,11 @@ def _quantities(text: str) -> Iterable[tuple[int, Quantity, bool]]:
             yield found.start(), Quantity(min(low, high), max(low, high), _unit(rest)), bool(found[3])
 
 
+def _words_after(text: str, starts: list[int]) -> list[frozenset[str]]:
+    """The words from each of the places in the text up to the next one, but not after a comma: "butter, melted" is said of all."""
+    return [frozenset(_stems(text[start:end].split(",")[0])) for start, end in pairwise([*starts, len(text)])]
+
+
 def parse_line(text: str) -> SourceLine:
     line = SourceLine(text)
     plain = _numerals(text)
@@ -189,24 +197,29 @@ def parse_line(text: str) -> SourceLine:
     main = outside.split(",")[0]
     line.vague = bool(_VAGUE & set(_tokens(main)))
     end = 0
+    starts = []
     for start, quantity, tied in _quantities(outside):
         before = outside[:start].rstrip().lower()
         if not line.parts or re.search(r"(\bplus|\+|\band)$", before) and not tied:
             line.parts.append(quantity)
+            starts.append(start)
         elif re.search(r"(/|\bor|=)$", before) and quantity.unit and quantity.unit != line.parts[0].unit and len(before) - end < 25:
             line.equivalents.append(quantity)
         elif tied and quantity.unit and line.parts[0].high == 1:
             line.equivalents.append(quantity)  # "1 28-ounce can"
         end = start
+    line.part_words = _words_after(outside, starts)
     if not line.parts and re.match(r"(an?|juice of an?|zest of an?)\b", main, re.IGNORECASE) and not line.vague:
         unit = _unit(re.sub(r"^.*?\ban?\s+", "", main, count=1, flags=re.IGNORECASE))
         line.parts.append(Quantity(Fraction(1), Fraction(1), unit))
     if line.parts and (line.parts[0].unit or line.parts[0].high == 1):
         line.equivalents += [quantity for quantity in inside if quantity.unit]  # "1 cup (240 ml)", "1 (28-ounce) can"
     if len(line.parts) == 1:
-        shares = [quantity._replace(unit=line.parts[0].unit) for _, quantity, _ in _quantities(outside.partition(":")[2])]
+        divided = outside.partition(":")[2]
+        found = [(start, quantity._replace(unit=line.parts[0].unit)) for start, quantity, _ in _quantities(divided)]
+        shares = [quantity for _, quantity in found]
         if len(shares) > 1 and sum(share.high for share in shares) == line.parts[0].high:
-            line.shares = shares
+            line.shares, line.share_words = shares, _words_after(divided, [start for start, _ in found])
     line.pieces = _PIECES.intersection(name_key(token) for token in _tokens(main))
     return line
 
@@ -533,13 +546,51 @@ def _half_missing(source: SourceLine, lines: Sequence[Line]) -> bool:
     return any(not _telling(half) & said for half in main.split(" and "))
 
 
+class _Held(NamedTuple):
+    """A recipe line that has the amount of a source line, or of one part of it."""
+
+    line: Line
+    s: int
+    part: Quantity
+    words: frozenset[str]  # what the source says of that amount
+
+
+def _hold(sources: list[SourceLine], s: int, lines: Sequence[Line], notes: str) -> list[_Held]:
+    source, left, held = sources[s], list(lines), []
+    if len(lines) != len(source.parts):
+        return []
+    for part, words in zip(source.parts, source.part_words or [frozenset(source.stems)], strict=True):
+        line = next((line for line in left if _amount_problem(line, source, part, notes) is None), None)
+        if line is None:
+            return []
+        left.remove(line)
+        held.append(_Held(line, s, part, words if len(source.parts) > 1 else frozenset(source.stems)))
+    return held
+
+
+def _swapped(a: _Held, b: _Held, sources: list[SourceLine], notes: str) -> bool:
+    """Whether the wording says that each of the two lines has the other's amount."""
+    if _amount_problem(a.line, sources[b.s], b.part, notes) is None and _amount_problem(b.line, sources[a.s], a.part, notes) is None:
+        return False  # the same amount, so there is nothing to swap
+    only_a, only_b = a.words - b.words, b.words - a.words
+
+    def said(line: Line) -> set[str]:
+        # The parts of one source line often share a note that repeats all of it.
+        return set(_stems(" ".join((*line.names, line.preparation, "" if a.s == b.s else line.note))))
+
+    of_a, of_b = said(a.line), said(b.line)
+    if a.s != b.s and not (_recognized(a.line.names, sources[b.s]) and _recognized(b.line.names, sources[a.s])):
+        return False
+    return len(of_a & only_b) + len(of_b & only_a) > len(of_a & only_a) + len(of_b & only_b)
+
+
 def _compare_lines(recipe: Content, sources: list[SourceLine], draft_recognized: set[int]) -> tuple[list[Flag], set[int]]:
     """The flags of the ingredient lines, and which source lines (by index) a recipe line was recognized as."""
     lines, notes = recipe.lines, recipe.notes
     for source in sources:
         # Either one line for the whole amount or one for each share will do.
         if source.shares and not any(_recognized(line.names, source) and _problem(line, source, notes) is None for line in lines):
-            source.parts = source.shares
+            source.parts, source.part_words = source.shares, source.share_words
     given, left = _assign(lines, sources, notes)
     flags: dict[int, Flag] = {}
 
@@ -559,6 +610,12 @@ def _compare_lines(recipe: Content, sources: list[SourceLine], draft_recognized:
             worst = "unchecked_line"
         if worst:
             flag(worst, s, found)
+
+    held = [item for s, found in given.items() if s not in flags for item in _hold(sources, s, [lines[r] for r in found], notes)]
+    for a, b in combinations(held, 2):
+        if _swapped(a, b, sources, notes):
+            flag("amount", a.s, given[a.s])
+            flag("amount", b.s, given[b.s])
 
     for s in range(len(sources)):
         if s in given:
