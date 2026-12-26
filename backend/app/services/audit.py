@@ -70,7 +70,7 @@ _WEAK = frozenset(
 
 _NUMBER = r"(?:\d{1,9} \d{1,9}/[1-9]\d{0,8}|\d{1,9}/[1-9]\d{0,8}|\d{1,9}(?:\.\d{1,9})?|\.\d{1,9})"
 _QUANTITY = re.compile(
-    rf"(?<![\w/.-])({_NUMBER})(?:\s*(?:-|to|or)\s*({_NUMBER}))?(-?)\s*(?:heaping |scant |level |packed |rounded |generous )*"
+    rf"(?<![\w/.-])({_NUMBER})(?:-?\s*(?:-|to|or)\s*({_NUMBER}))?(-?)\s*(?:heaping |scant |level |packed |rounded |generous )*"
 )
 _STEP_NUMBER = re.compile(r"^\s*(?:step\s*)?\d+\s*[.):]\s+(?=\D)", re.IGNORECASE)
 
@@ -203,7 +203,12 @@ def parse_line(text: str) -> SourceLine:
         before = outside[:start].rstrip().lower()
         if line.parts and quantity.unit:
             line.sizes.append(quantity)
-        if not line.parts or re.search(r"(\bplus|\+|\band)$", before) and not tied:
+        if not line.parts and tied and quantity.unit:  # "14½-ounce can": one of that size
+            line.parts.append(Quantity(Fraction(1), Fraction(1), None))
+            line.sizes.append(quantity)
+            line.equivalents.append(quantity)
+            starts.append(start)
+        elif not line.parts or re.search(r"(\bplus|\+|\band)$", before) and not tied:
             line.parts.append(quantity)
             starts.append(start)
         elif re.search(r"(/|\bor|=)$", before) and quantity.unit and quantity.unit != line.parts[0].unit and len(before) - end < 25:
